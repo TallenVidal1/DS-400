@@ -434,3 +434,9 @@ combined |>
   ) |>
   print(n = Inf)
 ```
+
+## Combined CSV save point (1970-2014)
+
+```{r}
+
+```
