@@ -34,6 +34,10 @@ library(stringr)
 library(readr)
 ```
 
+## Research Question:
+
+I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. Do these swimmers in the "physical prime" age range show improvements in their performance over time (inverse of the older runners from class) and can it be backed by a Bayesian Hierarchical Model.
+
 ## Scraping Official Rough Water Website
 
 ```{r}
@@ -444,3 +448,5 @@ combined |>
 ```{r}
 ## preparing for cleaning ##
 ```
+
+## Conclusion
