@@ -8,9 +8,13 @@ format:
 
 ## DS-400 Bayesian Statistics Final
 
-Research Question:
+## Introduction:
 
-Does
+In class we analyzed swimming data that was inspired by the 2026 Waikiki Rough Water swim. For my final project I wanted to look at the real data and also include the entire legacy data set to perform some data analysis using Bayesian Statistics models. I was able to find a couple sources where the records for all of the Waikiki Rough Water swim data had been recorded. So from there I needed a way to transition all the data into a combined csv that I could analyze in Rstudio with minimum imputations and editing prior tot he cleaning phase of my research.
+
+## Research Question:
+
+I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. Do these swimmers in the "physical prime" age range show improvements in their performance over time (inverse of the older runners from class) and can it be backed by a Bayesian Hierarchical Model.
 
 ## Loading Libraries
 
@@ -40,7 +44,7 @@ I would like to find out the relationship between age and finish time for the ag
 
 ## Scraping Official Rough Water Website
 
-```{r}
+```{r, include=FALSE}
 # Waikiki Roughwater Swim results scraper (1970–2015, waikikiroughwaterswim.com)
 #
 # What it does:
@@ -193,7 +197,7 @@ print(scrape_log, n = Inf)
 #               col_types = cols(.default = col_character()), na = "NA")
 ```
 
-```{r}
+```{r, include=FALSE}
 library(dplyr)
 
 d90 <- all_data |> filter(year == 1990)
@@ -212,11 +216,11 @@ p[duplicated(p)]     # places listed twice (ties would show here)
 scrape_log |> filter(as.character(rows_extracted) != total_finishers_reported)
 ```
 
-```{r}
+```{r, include=FALSE}
 nrow(year_urls)
 ```
 
-```{r}
+```{r, include=FALSE}
 library(dplyr)
 library(purrr)
 library(stringr)
@@ -234,14 +238,14 @@ all_data |>
   print(n = Inf)
 ```
 
-```{r}
+```{r, include=FALSE}
 retry <- map(c(1971, 2005, 2015), \(y)
              scrape_year(y, paste0("https://waikikiroughwaterswim.com/results-", y, "/")))
 bind_rows(map(retry, "log"))
 all_data <- bind_rows(all_data, compact(map(retry, "data")))
 ```
 
-```{r}
+```{r, include=FALSE}
 library(rvest)
 
 inspect_page <- function(year) {
@@ -264,7 +268,7 @@ inspect_page <- function(year) {
 walk(c(1989, 2003, 2008, 2014), inspect_page)
 ```
 
-```{r}
+```{r, include=FALSE}
 # Dump every table from the Waikiki Roughwater results pages that the main
 # script could not read (1989, 2003–2014), one CSV per table, so each year's
 # layout can be checked before anything is merged into the main dataset.
@@ -351,7 +355,7 @@ write_csv(index, file.path(out_dir, "_index.csv"))
 print(select(index, year, table, rows, header_found, columns), n = Inf, width = Inf)
 ```
 
-```{r}
+```{r, include=FALSE}
 # Add 1989 and 2003–2014 (from the raw_tables/ CSVs written by
 # dump_other_formats.R) to the main 1970–2002 dataset.
 #
@@ -447,6 +451,12 @@ combined |>
 
 ```{r}
 ## preparing for cleaning ##
+
+
 ```
 
 ## Conclusion
+
+## Next Steps:
+
+The model shown today only has the data that survived our cleaning code that has been pulled from 1970 to 2014. For the future phases of this project I would like to implement the more recent years by reading them in using small functions created in Rstudio. From there I would have to re-clean the data set and perform another Bayesian Hierarchical analysis to see if the new data from recent rough water swims have changed my data at all.
