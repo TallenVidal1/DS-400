@@ -145,3 +145,12 @@ d |>
   group_by(year) |>
   summarise(fastest_sec = min(time_sec)) |>
   print()
+
+# 1991 rows with no sex: what do the sex/division columns hold?
+d |> filter(year == 1991, is.na(sex_clean)) |> count(sex, division, section, sort = TRUE) |> print(n = 15)
+
+# what the unusable times look like
+d |> filter(time_flag != "ok") |> count(year, time_flag, time, sort = TRUE) |> print(n = 30)
+
+# divisions with no age group in 2011-2012
+d |> filter(year %in% 2011:2012, is.na(age_lo)) |> count(year, division, sort = TRUE) |> print(n = 20)
