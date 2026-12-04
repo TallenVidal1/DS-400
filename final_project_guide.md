@@ -20,13 +20,13 @@ What do you want to find out? Phrase it as a question. Mention the place and tim
 
 <!-- Write your answer below this line -->
 
-I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. The research could
+I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. Do these swimmers in the "physical prime" age range show improvements in their performance over time (inverse of the older runners from class) and can it be backed by a Bayesian Hierarchical Model.
 
 ------------------------------------------------------------------------
 
 ## 2. The dataset(s) I will use to approach my research question
 
-List each dataset and where it comes from (agency, website, link). Note the format (ex .csv)
+List each data set and where it comes from (agency, website, link). Note the format (ex .csv)
 
 <!-- Write your answer below this line -->
 

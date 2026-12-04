@@ -1,14 +1,18 @@
 ---
-title: "Final_Project_TV"
-format: html
-editor: visual
+title: "DS-400_Final"
+author: "Tallen Vidal"
+format:
+  html:
+    embed-resources: true
 ---
 
-## Quarto
+## DS-400 Bayesian Statistics Final
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+Research Question:
 
-## Running Code
+Does
+
+## Loading Libraries
 
 When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
 
@@ -30,7 +34,7 @@ library(stringr)
 library(readr)
 ```
 
-You can add options to executable code like this
+## Scraping Official Rough Water Website
 
 ```{r}
 # Waikiki Roughwater Swim results scraper (1970–2015, waikikiroughwaterswim.com)
@@ -386,7 +390,7 @@ std_names <- function(n) {
               divplace = "division_place",
               div = "division", age_group = "division",
               no = "bib", bib_no = "bib", number = "bib",
-              over = "overall_place", sexpla = "sex_place"
+              over = "overall_place", overall = "overall_place", sexpla = "sex_place"
   )
   make.unique(n, sep = "_")
 }
