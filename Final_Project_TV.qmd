@@ -447,19 +447,34 @@ combined |>
   print(n = Inf)
 ```
 
-## Combined CSV save point (1970-2014)
+## Reading in Combined CSV save point (1970-2014)
 
 ```{r}
 ## preparing for cleaning ##
+library(tidyverse)
 
+model_data <- read_csv("waikiki_rws_results_clean.csv",
+                       guess_max = Inf, show_col_types = FALSE) |>
+  filter(model_ready)
 
+nrow(model_data)   #sample size
+
+```
+
+## Exploratory Data Analysis:
+
+```{r}
+ggplot(model_data, aes(x = net)) +
+  geom_histogram() +
+  labs(title = "Run Time Distribution", x = "Net Time", y = "Count") +
+  theme_minimal()
 ```
 
 ## Challenges Faced:
 
 Sometimes the ages of swimmers were not provided and sometimes they were; trying to minimize imputation while maintaining accuracy for analysis was difficult to clean for
 
-2009 Specifically seemed to hold data from a shorter race separate from the Waikiki Rough Water
+2009, 2013, and 2014, had malformed rows that were dropped when reading in the data.
 
 ## Conclusion
 
