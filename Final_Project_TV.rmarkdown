@@ -1,0 +1,199 @@
+---
+title: "DS-400_Final"
+author: "Tallen Vidal"
+format:
+  html:
+    embed-resources: true
+---
+
+## DS-400 Bayesian Statistics Final
+
+## Introduction:
+
+In class we analyzed swimming data that was inspired by the 2026 Waikiki Rough Water swim. For my final project I wanted to look at the real data and also include the entire legacy data set to perform some data analysis using Bayesian Statistics models. I was able to find a couple sources where the records for all of the Waikiki Rough Water swim data had been recorded. So from there I needed a way to transition all the data into a combined csv that I could analyze in Rstudio with minimum imputations and editing prior tot he cleaning phase of my research.
+
+## Research Question:
+
+I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. Do these swimmers in the "physical prime" age range show improvements in their performance over time (inverse of the older runners from class) and can it be backed by a Bayesian Hierarchical Model.
+
+## Loading Libraries
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+library(here)
+library(scales)
+
+library(tidyverse)
+library(bayesrules)
+library(janitor)
+library(palmerpenguins)
+library(plotly)
+library(e1071)
+
+library(rvest)
+library(dplyr)
+library(purrr)
+library(stringr)
+library(readr)
+```
+
+## Research Question:
+
+I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. Do these swimmers in the "physical prime" age range show improvements in their performance over time (inverse of the older runners from class) and can it be backed by a Bayesian Hierarchical Model.
+
+## Reading in Combined CSV save point (1970-2014)
+
+```{r}
+## preparing for cleaning ##
+library(tidyverse)
+
+model_data <- read_csv("waikiki_rws_results_clean.csv",
+                       guess_max = Inf, show_col_types = FALSE) |>
+  filter(model_ready)
+
+nrow(model_data)   #sample size
+
+```
+
+## Model From Claude (Bayesian Hierarchical Linear Regression)
+
+```{r}
+library(tidyverse)
+library(rstanarm)
+library(broom.mixed)
+library(tidybayes)
+
+swim <- read_csv("waikiki_rws_results_clean.csv",
+                 guess_max = Inf, show_col_types = FALSE) |>
+  filter(model_ready, !is.na(age_num), between(age_num, 13, 33)) |>
+  transmute(
+    year_num = year,
+    year     = factor(year),
+    age      = age_num,
+    sex      = factor(sex_clean),
+    time_min = time_sec / 60
+  )
+
+nrow(swim)
+count(swim, year) |> print(n = Inf)   # check which years you have and how many swimmers each
+```
+
+```{r}
+swim_model_1 <- stan_glmer(
+  time_min ~ age + sex + (1 | year),
+  data = swim, family = gaussian,
+  chains = 4, iter = 2000, seed = 84735)
+
+prior_summary(swim_model_1)   # the default priors it used
+tidy(swim_model_1, effects = "fixed", conf.int = TRUE, conf.level = 0.80)
+pp_check(swim_model_1)        # does the model's simulated data look like the real data?
+```
+
+## Inferring Swimmer IDs based on repeated First/Last Names and Age (Year of race minus the reported age)
+
+```{r}
+# ---- 1. Name key and implied birth year (ages 13-33, exact ages only) ----
+swim_ids <- model_data |>
+  filter(!is.na(age_num), between(age_num, 13, 33)) |>
+  mutate(
+    name_key  = coalesce(na_if(str_squish(name), ""),
+                         str_c(first_name, last_name, sep = " ")),
+    name_key  = str_squish(str_replace_all(str_to_upper(name_key), "[^A-Z ]", "")),
+    birth_est = year - age_num
+  ) |>
+  filter(!is.na(name_key), !str_detect(name_key, "UNKNOWN"),
+         str_count(name_key, "\\S+") >= 2)        # need first + last name
+
+# ---- 2. Drop names that appear twice in one year (can't tell the people apart) ----
+swim_ids <- swim_ids |>
+  group_by(name_key, year) |> mutate(dup_name_year = n() > 1) |>
+  group_by(name_key)       |> mutate(ambiguous = any(dup_name_year)) |>
+  ungroup() |>
+  filter(!ambiguous)
+
+# ---- 3. Same name + birth years within 1 of each other = same swimmer ----
+assign_cluster <- function(b) {
+  cl <- integer(length(b)); k <- 1L; start <- b[1]
+  for (i in seq_along(b)) {
+    if (b[i] - start > 1) { k <- k + 1L; start <- b[i] }
+    cl[i] <- k
+  }
+  cl
+}
+
+swim_ids <- swim_ids |>
+  arrange(name_key, birth_est, year) |>
+  group_by(name_key) |> mutate(cluster = assign_cluster(birth_est)) |>
+  group_by(name_key, cluster) |>
+  mutate(swimmer_id = cur_group_id(), n_races = n()) |>
+  ungroup()
+
+# ---- 4. Checks ----
+swim_ids |> distinct(swimmer_id, n_races) |> count(n_races)   # how many swimmers appear 1, 2, 3+ times
+swim_ids |> filter(year == 2007) |> select(name_key) |> head()  # should read "FIRST LAST" like other years
+swim_ids |> filter(n_races >= 4) |> arrange(swimmer_id, year) |>
+  select(swimmer_id, name_key, year, age_num, time_sec) |> head(30)  # do these look like one person's career?
+```
+
+## Branching a Smaller Data Set based on desired analysis goals:
+
+```{r}
+### Number of races they had to compete in to be included _> n_races = (x) ###
+
+swim_model_data <- swim_ids |>
+  filter(n_races >= 4) |> 
+  transmute(
+    swimmer_id = factor(swimmer_id),
+    year_num   = year,
+    year       = factor(year),
+    age        = age_num,
+    sex        = factor(sex_clean),
+    log_time   = log(time_sec / 60)
+  )
+
+nrow(swim_model_data)
+n_distinct(swim_model_data$swimmer_id)
+```
+
+## Running a model similar to class:
+
+```{r}
+swim_model_a <- stan_glmer(log_time ~ age + (1 | swimmer_id),
+                           data = swim_model_data, family = gaussian,
+                           chains = 4, iter = 2000, seed = 84735)
+
+swim_model_b <- stan_glmer(log_time ~ age + sex + (1 | swimmer_id) + (1 | year),
+                           data = swim_model_data, family = gaussian,
+                           chains = 4, iter = 2000, seed = 84735)
+```
+
+```{r}
+## Summary
+tidy_summary_1 <- tidy(swim_model_a, effects = "fixed",
+                       conf.int = TRUE, conf.level = 0.80)
+tidy_summary_1
+```
+
+```{r}
+## Summary for model_b
+
+tidy_summary_2 <- tidy(swim_model_b, effects = "fixed",
+                       conf.int = TRUE, conf.level = 0.80)
+tidy_summary_2
+```
+
+## Challenges Faced:
+
+Sometimes the ages of swimmers were not provided and sometimes they were; trying to minimize imputation while maintaining accuracy for analysis was difficult to clean for.
+
+Lots of Liberties had to be taken with the data; identifying specific age range; imputing swimmer_ID
+
+## Conclusion:
+
+Off of these results its hard to say that there is any significant relationship but I think more time playing with the model COULD lead to more significant results.
+
+## Next Steps:
+
+The model shown today only has the data that survived our cleaning code that has been pulled from 1970 to 2014. For the future phases of this project I would like to implement the more recent years by reading them in using small functions created in Rstudio. From there I would have to re-clean the data set and perform another Bayesian Hierarchical analysis to see if the new data from recent rough water swims have changed my data at all.
+
