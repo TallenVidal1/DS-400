@@ -187,7 +187,11 @@ tidy_summary_2
 
 Sometimes the ages of swimmers were not provided and sometimes they were; trying to minimize imputation while maintaining accuracy for analysis was difficult to clean for.
 
-## Conclusion
+Lots of Liberties had to be taken with the data; identifying specific age range; imputing swimmer_ID
+
+## Conclusion:
+
+Sinking more time into it to specify age in the model
 
 ## Next Steps:
 
