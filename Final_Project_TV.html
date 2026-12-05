@@ -2233,8 +2233,14 @@ vertical-align: -.125em;
 
 <section id="ds-400-bayesian-statistics-final" class="level2">
 <h2 class="anchored" data-anchor-id="ds-400-bayesian-statistics-final">DS-400 Bayesian Statistics Final</h2>
-<p>Research Question:</p>
-<p>Does</p>
+</section>
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">Introduction:</h2>
+<p>In class we analyzed swimming data that was inspired by the 2026 Waikiki Rough Water swim. For my final project I wanted to look at the real data and also include the entire legacy data set to perform some data analysis using Bayesian Statistics models. I was able to find a couple sources where the records for all of the Waikiki Rough Water swim data had been recorded. So from there I needed a way to transition all the data into a combined csv that I could analyze in Rstudio with minimum imputations and editing prior tot he cleaning phase of my research.</p>
+</section>
+<section id="research-question" class="level2">
+<h2 class="anchored" data-anchor-id="research-question">Research Question:</h2>
+<p>I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. Do these swimmers in the “physical prime” age range show improvements in their performance over time (inverse of the older runners from class) and can it be backed by a Bayesian Hierarchical Model.</p>
 </section>
 <section id="loading-libraries" class="level2">
 <h2 class="anchored" data-anchor-id="loading-libraries">Loading Libraries</h2>
@@ -2341,927 +2347,663 @@ The following object is masked from &#39;package:readr&#39;:
 <span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readr)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="scraping-official-rough-water-website" class="level2">
-<h2 class="anchored" data-anchor-id="scraping-official-rough-water-website">Scraping Official Rough Water Website</h2>
+<section id="research-question-1" class="level2">
+<h2 class="anchored" data-anchor-id="research-question-1">Research Question:</h2>
+<p>I would like to find out the relationship between age and finish time for the ages from 13-33; while controlling for weather/surf conditions. Do these swimmers in the “physical prime” age range show improvements in their performance over time (inverse of the older runners from class) and can it be backed by a Bayesian Hierarchical Model.</p>
+</section>
+<section id="reading-in-combined-csv-save-point-1970-2014" class="level2">
+<h2 class="anchored" data-anchor-id="reading-in-combined-csv-save-point-1970-2014">Reading in Combined CSV save point (1970-2014)</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Waikiki Roughwater Swim results scraper (1970–2015, waikikiroughwaterswim.com)</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="co">#</span></span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="co"># What it does:</span></span>
-<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="co">#   * Reads the year links from the official results index page</span></span>
-<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co">#   * On each year&#39;s page, takes the OVERALL results table (falls back to the</span></span>
-<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="co">#     AGE GROUP table when a year has no overall table, e.g. 1970)</span></span>
-<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   * Keeps every value exactly as text, as shown on the page (no type</span></span>
-<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="co">#     conversion, no filling, no corrections)</span></span>
-<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="co">#   * Adds only provenance columns: year, source_url, source_table, and (for the</span></span>
-<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="co">#     age-group fallback) the section label printed on the page</span></span>
-<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="co">#   * Writes one combined CSV plus a log that lets you check row counts against</span></span>
-<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a><span class="co">#     the &quot;Total Finishers&quot; figure each page reports</span></span>
-<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a><span class="co">#</span></span>
-<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Required packages: install.packages(c(&quot;rvest&quot;, &quot;dplyr&quot;, &quot;purrr&quot;, &quot;stringr&quot;, &quot;readr&quot;))</span></span>
-<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rvest)</span>
-<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(purrr)</span>
-<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)</span>
-<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readr)</span>
-<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-22"><a href="#cb24-22" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 1. Build the year URLs directly ----------------------------------------</span></span>
-<span id="cb24-23"><a href="#cb24-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Every year 1970–2015 on the site uses the same address pattern, so the URLs</span></span>
-<span id="cb24-24"><a href="#cb24-24" aria-hidden="true" tabindex="-1"></a><span class="co"># are built directly rather than read from the index page (reading the index</span></span>
-<span id="cb24-25"><a href="#cb24-25" aria-hidden="true" tabindex="-1"></a><span class="co"># from R did not return the links). 2016+ results are on pseresults.com and</span></span>
-<span id="cb24-26"><a href="#cb24-26" aria-hidden="true" tabindex="-1"></a><span class="co"># are not HTML tables, so they are not included here.</span></span>
-<span id="cb24-27"><a href="#cb24-27" aria-hidden="true" tabindex="-1"></a>years <span class="ot">&lt;-</span> <span class="dv">1970</span><span class="sc">:</span><span class="dv">2015</span></span>
-<span id="cb24-28"><a href="#cb24-28" aria-hidden="true" tabindex="-1"></a>year_urls <span class="ot">&lt;-</span> <span class="fu">tibble</span>(</span>
-<span id="cb24-29"><a href="#cb24-29" aria-hidden="true" tabindex="-1"></a>  <span class="at">year =</span> years,</span>
-<span id="cb24-30"><a href="#cb24-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">url  =</span> <span class="fu">paste0</span>(<span class="st">&quot;https://waikikiroughwaterswim.com/results-&quot;</span>, years, <span class="st">&quot;/&quot;</span>)</span>
-<span id="cb24-31"><a href="#cb24-31" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb24-32"><a href="#cb24-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb24-33"><a href="#cb24-33" aria-hidden="true" tabindex="-1"></a><span class="fu">message</span>(<span class="fu">nrow</span>(year_urls), <span class="st">&quot; year pages to scrape&quot;</span>)  <span class="co"># should say 46</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>46 year pages to scrape</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 2. Helpers -------------------------------------------------------------</span></span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>squish_df <span class="ot">&lt;-</span> <span class="cf">function</span>(df) {</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.data.frame</span>(<span class="fu">lapply</span>(df, <span class="cf">function</span>(x) <span class="fu">str_squish</span>(<span class="fu">as.character</span>(x))),</span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>                <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>first_col_has <span class="ot">&lt;-</span> <span class="cf">function</span>(tbl, key) <span class="fu">any</span>(<span class="fu">str_squish</span>(tbl[[<span class="dv">1</span>]]) <span class="sc">==</span> key)</span>
-<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the row whose first cell equals `header_key` as the header; drop anything</span></span>
-<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="co"># above it, repeated header rows, and fully blank rows.</span></span>
-<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>tidy_table <span class="ot">&lt;-</span> <span class="cf">function</span>(raw, header_key) {</span>
-<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">squish_df</span>(raw)</span>
-<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>  hdr <span class="ot">&lt;-</span> <span class="fu">which</span>(m[[<span class="dv">1</span>]] <span class="sc">==</span> header_key)</span>
-<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(hdr) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
-<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>  header <span class="ot">&lt;-</span> <span class="fu">as.character</span>(<span class="fu">unlist</span>(m[hdr[<span class="dv">1</span>], ]))</span>
-<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>  body <span class="ot">&lt;-</span> m[<span class="sc">-</span><span class="fu">seq_len</span>(hdr[<span class="dv">1</span>]), , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(body) <span class="ot">&lt;-</span> <span class="fu">make.unique</span>(<span class="fu">ifelse</span>(header <span class="sc">==</span> <span class="st">&quot;&quot;</span>, <span class="st">&quot;unnamed&quot;</span>, header))</span>
-<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>  body <span class="ot">&lt;-</span> body[body[[<span class="dv">1</span>]] <span class="sc">!=</span> header_key, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>  body <span class="ot">&lt;-</span> body[<span class="fu">apply</span>(body, <span class="dv">1</span>, <span class="cf">function</span>(r) <span class="fu">any</span>(r <span class="sc">!=</span> <span class="st">&quot;&quot;</span>)), , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a>  body</span>
-<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Age-group tables interleave section labels (&quot;Male 15 – 18&quot;) and &quot;NONE&quot; rows.</span></span>
-<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Section labels are moved into a `section` column (text copied from the page);</span></span>
-<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a><span class="co"># rows whose only content is &quot;NONE&quot; are dropped (they are not swimmers).</span></span>
-<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a>tidy_age_group <span class="ot">&lt;-</span> <span class="cf">function</span>(raw) {</span>
-<span id="cb26-27"><a href="#cb26-27" aria-hidden="true" tabindex="-1"></a>  df <span class="ot">&lt;-</span> <span class="fu">tidy_table</span>(raw, <span class="st">&quot;Division Place&quot;</span>)</span>
-<span id="cb26-28"><a href="#cb26-28" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(df)) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
-<span id="cb26-29"><a href="#cb26-29" aria-hidden="true" tabindex="-1"></a>  others <span class="ot">&lt;-</span> df[, <span class="sc">-</span><span class="dv">1</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb26-30"><a href="#cb26-30" aria-hidden="true" tabindex="-1"></a>  is_section <span class="ot">&lt;-</span> df[[<span class="dv">1</span>]] <span class="sc">!=</span> <span class="st">&quot;&quot;</span> <span class="sc">&amp;</span> <span class="fu">apply</span>(others, <span class="dv">1</span>, <span class="cf">function</span>(r) <span class="fu">all</span>(r <span class="sc">==</span> <span class="st">&quot;&quot;</span>))</span>
-<span id="cb26-31"><a href="#cb26-31" aria-hidden="true" tabindex="-1"></a>  labels <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA_character_</span>, df[[<span class="dv">1</span>]][is_section])</span>
-<span id="cb26-32"><a href="#cb26-32" aria-hidden="true" tabindex="-1"></a>  df<span class="sc">$</span>section <span class="ot">&lt;-</span> labels[<span class="fu">cumsum</span>(is_section) <span class="sc">+</span> <span class="dv">1</span>]</span>
-<span id="cb26-33"><a href="#cb26-33" aria-hidden="true" tabindex="-1"></a>  df <span class="ot">&lt;-</span> df[<span class="sc">!</span>is_section, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb26-34"><a href="#cb26-34" aria-hidden="true" tabindex="-1"></a>  vals <span class="ot">&lt;-</span> df[, <span class="fu">setdiff</span>(<span class="fu">names</span>(df), <span class="st">&quot;section&quot;</span>), drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb26-35"><a href="#cb26-35" aria-hidden="true" tabindex="-1"></a>  is_none <span class="ot">&lt;-</span> <span class="fu">apply</span>(vals, <span class="dv">1</span>, <span class="cf">function</span>(r) <span class="fu">all</span>(r[r <span class="sc">!=</span> <span class="st">&quot;&quot;</span>] <span class="sc">==</span> <span class="st">&quot;NONE&quot;</span>))</span>
-<span id="cb26-36"><a href="#cb26-36" aria-hidden="true" tabindex="-1"></a>  df[<span class="sc">!</span>is_none, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb26-37"><a href="#cb26-37" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb26-38"><a href="#cb26-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-39"><a href="#cb26-39" aria-hidden="true" tabindex="-1"></a><span class="co"># Column names -&gt; snake_case; &quot;1971 Group&quot; etc. -&gt; year_group so years line up.</span></span>
-<span id="cb26-40"><a href="#cb26-40" aria-hidden="true" tabindex="-1"></a>standardize_names <span class="ot">&lt;-</span> <span class="cf">function</span>(df) {</span>
-<span id="cb26-41"><a href="#cb26-41" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">str_to_lower</span>(<span class="fu">names</span>(df))</span>
-<span id="cb26-42"><a href="#cb26-42" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">str_replace</span>(n, <span class="st">&quot;^</span><span class="sc">\\</span><span class="st">d{4} group$&quot;</span>, <span class="st">&quot;year_group&quot;</span>)</span>
-<span id="cb26-43"><a href="#cb26-43" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">str_replace_all</span>(n, <span class="st">&quot;[^a-z0-9]+&quot;</span>, <span class="st">&quot;_&quot;</span>)</span>
-<span id="cb26-44"><a href="#cb26-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(df) <span class="ot">&lt;-</span> <span class="fu">str_remove_all</span>(n, <span class="st">&quot;^_|_$&quot;</span>)</span>
-<span id="cb26-45"><a href="#cb26-45" aria-hidden="true" tabindex="-1"></a>  df</span>
-<span id="cb26-46"><a href="#cb26-46" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb26-47"><a href="#cb26-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-48"><a href="#cb26-48" aria-hidden="true" tabindex="-1"></a><span class="co"># &quot;Total Finishers&quot; as printed in the page&#39;s statistics table (for checking).</span></span>
-<span id="cb26-49"><a href="#cb26-49" aria-hidden="true" tabindex="-1"></a>get_total_finishers <span class="ot">&lt;-</span> <span class="cf">function</span>(tables) {</span>
-<span id="cb26-50"><a href="#cb26-50" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (t <span class="cf">in</span> tables) {</span>
-<span id="cb26-51"><a href="#cb26-51" aria-hidden="true" tabindex="-1"></a>    m <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(<span class="fu">squish_df</span>(t))</span>
-<span id="cb26-52"><a href="#cb26-52" aria-hidden="true" tabindex="-1"></a>    idx <span class="ot">&lt;-</span> <span class="fu">which</span>(m <span class="sc">==</span> <span class="st">&quot;Total Finishers&quot;</span>, <span class="at">arr.ind =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb26-53"><a href="#cb26-53" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nrow</span>(idx) <span class="sc">&gt;</span> <span class="dv">0</span> <span class="sc">&amp;&amp;</span> idx[<span class="dv">1</span>, <span class="dv">2</span>] <span class="sc">&lt;</span> <span class="fu">ncol</span>(m)) <span class="fu">return</span>(m[idx[<span class="dv">1</span>, <span class="dv">1</span>], idx[<span class="dv">1</span>, <span class="dv">2</span>] <span class="sc">+</span> <span class="dv">1</span>])</span>
-<span id="cb26-54"><a href="#cb26-54" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb26-55"><a href="#cb26-55" aria-hidden="true" tabindex="-1"></a>  <span class="cn">NA_character_</span></span>
-<span id="cb26-56"><a href="#cb26-56" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb26-57"><a href="#cb26-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-58"><a href="#cb26-58" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 3. Scrape one year -----------------------------------------------------</span></span>
-<span id="cb26-59"><a href="#cb26-59" aria-hidden="true" tabindex="-1"></a>scrape_year <span class="ot">&lt;-</span> <span class="cf">function</span>(year, url) {</span>
-<span id="cb26-60"><a href="#cb26-60" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Scraping &quot;</span>, year)</span>
-<span id="cb26-61"><a href="#cb26-61" aria-hidden="true" tabindex="-1"></a>  <span class="fu">Sys.sleep</span>(<span class="dv">1</span>)  <span class="co"># be polite to the server</span></span>
-<span id="cb26-62"><a href="#cb26-62" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb26-63"><a href="#cb26-63" aria-hidden="true" tabindex="-1"></a>  out <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>({</span>
-<span id="cb26-64"><a href="#cb26-64" aria-hidden="true" tabindex="-1"></a>    tables <span class="ot">&lt;-</span> <span class="fu">read_html</span>(url) <span class="sc">|&gt;</span></span>
-<span id="cb26-65"><a href="#cb26-65" aria-hidden="true" tabindex="-1"></a>      <span class="fu">html_elements</span>(<span class="st">&quot;table&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb26-66"><a href="#cb26-66" aria-hidden="true" tabindex="-1"></a>      <span class="fu">html_table</span>(<span class="at">header =</span> <span class="cn">FALSE</span>, <span class="at">convert =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb26-67"><a href="#cb26-67" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb26-68"><a href="#cb26-68" aria-hidden="true" tabindex="-1"></a>    overall_idx <span class="ot">&lt;-</span> <span class="fu">which</span>(<span class="fu">map_lgl</span>(tables, first_col_has, <span class="st">&quot;Overall Place&quot;</span>))</span>
-<span id="cb26-69"><a href="#cb26-69" aria-hidden="true" tabindex="-1"></a>    ag_idx      <span class="ot">&lt;-</span> <span class="fu">which</span>(<span class="fu">map_lgl</span>(tables, first_col_has, <span class="st">&quot;Division Place&quot;</span>))</span>
-<span id="cb26-70"><a href="#cb26-70" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb26-71"><a href="#cb26-71" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(overall_idx) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb26-72"><a href="#cb26-72" aria-hidden="true" tabindex="-1"></a>      df <span class="ot">&lt;-</span> <span class="fu">tidy_table</span>(tables[[overall_idx[<span class="dv">1</span>]]], <span class="st">&quot;Overall Place&quot;</span>); used <span class="ot">&lt;-</span> <span class="st">&quot;overall&quot;</span></span>
-<span id="cb26-73"><a href="#cb26-73" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> <span class="cf">if</span> (<span class="fu">length</span>(ag_idx) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb26-74"><a href="#cb26-74" aria-hidden="true" tabindex="-1"></a>      df <span class="ot">&lt;-</span> <span class="fu">tidy_age_group</span>(tables[[ag_idx[<span class="dv">1</span>]]]); used <span class="ot">&lt;-</span> <span class="st">&quot;age_group&quot;</span></span>
-<span id="cb26-75"><a href="#cb26-75" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
-<span id="cb26-76"><a href="#cb26-76" aria-hidden="true" tabindex="-1"></a>      df <span class="ot">&lt;-</span> <span class="cn">NULL</span>; used <span class="ot">&lt;-</span> <span class="cn">NA_character_</span></span>
-<span id="cb26-77"><a href="#cb26-77" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb26-78"><a href="#cb26-78" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb26-79"><a href="#cb26-79" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(df) <span class="sc">&amp;&amp;</span> <span class="fu">nrow</span>(df) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb26-80"><a href="#cb26-80" aria-hidden="true" tabindex="-1"></a>      df <span class="ot">&lt;-</span> <span class="fu">standardize_names</span>(df) <span class="sc">|&gt;</span></span>
-<span id="cb26-81"><a href="#cb26-81" aria-hidden="true" tabindex="-1"></a>        <span class="fu">mutate</span>(<span class="at">year =</span> year, <span class="at">source_url =</span> url, <span class="at">source_table =</span> used, <span class="at">.before =</span> <span class="dv">1</span>)</span>
-<span id="cb26-82"><a href="#cb26-82" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb26-83"><a href="#cb26-83" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb26-84"><a href="#cb26-84" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(</span>
-<span id="cb26-85"><a href="#cb26-85" aria-hidden="true" tabindex="-1"></a>      <span class="at">data =</span> df,</span>
-<span id="cb26-86"><a href="#cb26-86" aria-hidden="true" tabindex="-1"></a>      <span class="at">log =</span> <span class="fu">tibble</span>(<span class="at">year =</span> year, <span class="at">url =</span> url,</span>
-<span id="cb26-87"><a href="#cb26-87" aria-hidden="true" tabindex="-1"></a>                   <span class="at">status =</span> <span class="cf">if</span> (<span class="fu">is.null</span>(df)) <span class="st">&quot;no results table found&quot;</span> <span class="cf">else</span> <span class="st">&quot;ok&quot;</span>,</span>
-<span id="cb26-88"><a href="#cb26-88" aria-hidden="true" tabindex="-1"></a>                   <span class="at">table_used =</span> used,</span>
-<span id="cb26-89"><a href="#cb26-89" aria-hidden="true" tabindex="-1"></a>                   <span class="at">rows_extracted =</span> <span class="cf">if</span> (<span class="fu">is.null</span>(df)) <span class="dv">0</span>L <span class="cf">else</span> <span class="fu">nrow</span>(df),</span>
-<span id="cb26-90"><a href="#cb26-90" aria-hidden="true" tabindex="-1"></a>                   <span class="at">total_finishers_reported =</span> <span class="fu">get_total_finishers</span>(tables))</span>
-<span id="cb26-91"><a href="#cb26-91" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb26-92"><a href="#cb26-92" aria-hidden="true" tabindex="-1"></a>  }, <span class="at">error =</span> <span class="cf">function</span>(e) {</span>
-<span id="cb26-93"><a href="#cb26-93" aria-hidden="true" tabindex="-1"></a>    <span class="fu">list</span>(<span class="at">data =</span> <span class="cn">NULL</span>,</span>
-<span id="cb26-94"><a href="#cb26-94" aria-hidden="true" tabindex="-1"></a>         <span class="at">log =</span> <span class="fu">tibble</span>(<span class="at">year =</span> year, <span class="at">url =</span> url, <span class="at">status =</span> <span class="fu">paste</span>(<span class="st">&quot;error:&quot;</span>, <span class="fu">conditionMessage</span>(e)),</span>
-<span id="cb26-95"><a href="#cb26-95" aria-hidden="true" tabindex="-1"></a>                      <span class="at">table_used =</span> <span class="cn">NA_character_</span>, <span class="at">rows_extracted =</span> <span class="dv">0</span>L,</span>
-<span id="cb26-96"><a href="#cb26-96" aria-hidden="true" tabindex="-1"></a>                      <span class="at">total_finishers_reported =</span> <span class="cn">NA_character_</span>))</span>
-<span id="cb26-97"><a href="#cb26-97" aria-hidden="true" tabindex="-1"></a>  })</span>
-<span id="cb26-98"><a href="#cb26-98" aria-hidden="true" tabindex="-1"></a>  out</span>
-<span id="cb26-99"><a href="#cb26-99" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb26-100"><a href="#cb26-100" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-101"><a href="#cb26-101" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 4. Run and save --------------------------------------------------------</span></span>
-<span id="cb26-102"><a href="#cb26-102" aria-hidden="true" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">map2</span>(year_urls<span class="sc">$</span>year, year_urls<span class="sc">$</span>url, scrape_year)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1970</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1971</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1972</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1973</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1974</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1975</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1976</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1977</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1978</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1979</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1980</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1981</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1982</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1983</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1984</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1985</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1986</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1987</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1988</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1989</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1990</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1991</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1992</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1993</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1994</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1995</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1996</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1997</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1998</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1999</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2000</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2001</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2002</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2003</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2004</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2005</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2006</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2007</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2008</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2009</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2010</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2011</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2012</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2013</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2014</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2015</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>all_data   <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">compact</span>(<span class="fu">map</span>(results, <span class="st">&quot;data&quot;</span>)))</span>
-<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>scrape_log <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(<span class="fu">map</span>(results, <span class="st">&quot;log&quot;</span>))</span>
-<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a><span class="co"># na = &quot;NA&quot; marks columns that did not exist for a given year; cells that were</span></span>
-<span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a><span class="co"># blank on the page stay as empty strings &quot;&quot;, so the two are distinguishable.</span></span>
-<span id="cb73-6"><a href="#cb73-6" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(all_data,   <span class="st">&quot;waikiki_rws_results_1970_2015.csv&quot;</span>, <span class="at">na =</span> <span class="st">&quot;NA&quot;</span>)</span>
-<span id="cb73-7"><a href="#cb73-7" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(scrape_log, <span class="st">&quot;waikiki_rws_scrape_log.csv&quot;</span>)</span>
-<span id="cb73-8"><a href="#cb73-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb73-9"><a href="#cb73-9" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(scrape_log, <span class="at">n =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="do">## preparing for cleaning ##</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>model_data <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">&quot;waikiki_rws_results_clean.csv&quot;</span>,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>                       <span class="at">guess_max =</span> <span class="cn">Inf</span>, <span class="at">show_col_types =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(model_ready)</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(model_data)   <span class="co">#sample size</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 46 × 6
-    year url             status table_used rows_extracted total_finishers_repo…¹
-   &lt;int&gt; &lt;chr&gt;           &lt;chr&gt;  &lt;chr&gt;               &lt;int&gt; &lt;chr&gt;                 
- 1  1970 https://waikik… ok     age_group              37 36                    
- 2  1971 https://waikik… error… &lt;NA&gt;                    0 &lt;NA&gt;                  
- 3  1972 https://waikik… ok     overall               150 150                   
- 4  1973 https://waikik… ok     overall               149 &lt;NA&gt;                  
- 5  1974 https://waikik… ok     overall               161 161                   
- 6  1975 https://waikik… ok     overall               182 &lt;NA&gt;                  
- 7  1976 https://waikik… ok     overall               269 &lt;NA&gt;                  
- 8  1977 https://waikik… ok     overall               299 &lt;NA&gt;                  
- 9  1978 https://waikik… ok     overall               415 &lt;NA&gt;                  
-10  1979 https://waikik… ok     overall               505 &lt;NA&gt;                  
-11  1980 https://waikik… ok     overall               613 &lt;NA&gt;                  
-12  1981 https://waikik… ok     overall               922 &lt;NA&gt;                  
-13  1982 https://waikik… ok     overall              1000 1                     
-14  1983 https://waikik… ok     overall              1037 1,037                 
-15  1984 https://waikik… ok     overall              1081 945                   
-16  1985 https://waikik… ok     overall               945 945                   
-17  1986 https://waikik… ok     overall              1085 1,085                 
-18  1987 https://waikik… ok     overall              1131 1,131                 
-19  1988 https://waikik… ok     overall               930 930                   
-20  1989 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-21  1990 https://waikik… ok     overall              1141 1,141                 
-22  1991 https://waikik… ok     overall              1093 &lt;NA&gt;                  
-23  1992 https://waikik… ok     overall              1069 1,071                 
-24  1993 https://waikik… ok     overall               930 930                   
-25  1994 https://waikik… ok     overall               835 835                   
-26  1995 https://waikik… ok     overall               935 &lt;NA&gt;                  
-27  1996 https://waikik… ok     overall               813 &lt;NA&gt;                  
-28  1997 https://waikik… ok     overall               887 887                   
-29  1998 https://waikik… ok     overall               758 758                   
-30  1999 https://waikik… ok     overall               777 777                   
-31  2000 https://waikik… ok     overall               811 811                   
-32  2001 https://waikik… ok     overall               839 930                   
-33  2002 https://waikik… ok     overall               836 836                   
-34  2003 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-35  2004 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-36  2005 https://waikik… error… &lt;NA&gt;                    0 &lt;NA&gt;                  
-37  2006 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-38  2007 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-39  2008 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-40  2009 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-41  2010 https://waikik… no re… &lt;NA&gt;                    0 930                   
-42  2011 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-43  2012 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-44  2013 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-45  2014 https://waikik… no re… &lt;NA&gt;                    0 &lt;NA&gt;                  
-46  2015 https://waikik… error… &lt;NA&gt;                    0 &lt;NA&gt;                  
-# ℹ abbreviated name: ¹​total_finishers_reported</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="co"># To read back without losing the blank-vs-missing distinction:</span></span>
-<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a><span class="co"># d &lt;- read_csv(&quot;waikiki_rws_results_1970_2015.csv&quot;,</span></span>
-<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a><span class="co">#               col_types = cols(.default = col_character()), na = &quot;NA&quot;)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a>d90 <span class="ot">&lt;-</span> all_data <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">1990</span>)</span>
-<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a>scrape_log <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">1990</span>)      <span class="co"># rows_extracted vs total_finishers_reported, and which table was used</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 1 × 6
-   year url              status table_used rows_extracted total_finishers_repo…¹
-  &lt;int&gt; &lt;chr&gt;            &lt;chr&gt;  &lt;chr&gt;               &lt;int&gt; &lt;chr&gt;                 
-1  1990 https://waikiki… ok     overall              1141 1,141                 
-# ℹ abbreviated name: ¹​total_finishers_reported</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d90)                               <span class="co"># rows scraped</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 1141</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">as.integer</span>(d90<span class="sc">$</span>overall_place), <span class="at">na.rm =</span> <span class="cn">TRUE</span>)   <span class="co"># last overall place listed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 1141</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb82"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">duplicated</span>(d90))                    <span class="co"># fully identical rows, if any</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 0</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb84"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(d90<span class="sc">$</span>overall_place)</span>
-<span id="cb84-2"><a href="#cb84-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setdiff</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">1141</span>, p)   <span class="co"># places missing (should be integer(0))</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>integer(0)</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb86"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a>p[<span class="fu">duplicated</span>(p)]     <span class="co"># places listed twice (ties would show here)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>integer(0)</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb88"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a>scrape_log <span class="sc">|&gt;</span> <span class="fu">filter</span>(<span class="fu">as.character</span>(rows_extracted) <span class="sc">!=</span> total_finishers_reported)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 10 × 6
-    year url             status table_used rows_extracted total_finishers_repo…¹
-   &lt;int&gt; &lt;chr&gt;           &lt;chr&gt;  &lt;chr&gt;               &lt;int&gt; &lt;chr&gt;                 
- 1  1970 https://waikik… ok     age_group              37 36                    
- 2  1982 https://waikik… ok     overall              1000 1                     
- 3  1983 https://waikik… ok     overall              1037 1,037                 
- 4  1984 https://waikik… ok     overall              1081 945                   
- 5  1986 https://waikik… ok     overall              1085 1,085                 
- 6  1987 https://waikik… ok     overall              1131 1,131                 
- 7  1990 https://waikik… ok     overall              1141 1,141                 
- 8  1992 https://waikik… ok     overall              1069 1,071                 
- 9  2001 https://waikik… ok     overall               839 930                   
-10  2010 https://waikik… no re… &lt;NA&gt;                    0 930                   
-# ℹ abbreviated name: ¹​total_finishers_reported</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb90"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(year_urls)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 46</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb92"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb92-2"><a href="#cb92-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(purrr)</span>
-<span id="cb92-3"><a href="#cb92-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)</span>
-<span id="cb92-4"><a href="#cb92-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb92-5"><a href="#cb92-5" aria-hidden="true" tabindex="-1"></a>all_data <span class="sc">|&gt;</span></span>
-<span id="cb92-6"><a href="#cb92-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">place =</span> <span class="fu">suppressWarnings</span>(<span class="fu">as.integer</span>(overall_place))) <span class="sc">|&gt;</span></span>
-<span id="cb92-7"><a href="#cb92-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year) <span class="sc">|&gt;</span></span>
-<span id="cb92-8"><a href="#cb92-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
-<span id="cb92-9"><a href="#cb92-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">rows        =</span> <span class="fu">n</span>(),</span>
-<span id="cb92-10"><a href="#cb92-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">max_place   =</span> <span class="fu">max</span>(place, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
-<span id="cb92-11"><a href="#cb92-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">blank_place =</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(place)),</span>
-<span id="cb92-12"><a href="#cb92-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">dup_places  =</span> <span class="fu">sum</span>(<span class="fu">duplicated</span>(place[<span class="sc">!</span><span class="fu">is.na</span>(place)])),</span>
-<span id="cb92-13"><a href="#cb92-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">gaps        =</span> <span class="fu">length</span>(<span class="fu">setdiff</span>(<span class="dv">1</span><span class="sc">:</span>max_place[<span class="dv">1</span>], place))</span>
-<span id="cb92-14"><a href="#cb92-14" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb92-15"><a href="#cb92-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 31 × 6
-    year  rows max_place blank_place dup_places  gaps
-   &lt;int&gt; &lt;int&gt;     &lt;int&gt;       &lt;int&gt;      &lt;int&gt; &lt;int&gt;
- 1  1970    37        36           0          1     0
- 2  1972   150       150           0          0     0
- 3  1973   149       150           0          0     1
- 4  1974   161       161           0          0     0
- 5  1975   182       182           0          0     0
- 6  1976   269       269           0          0     0
- 7  1977   299       299           0          0     0
- 8  1978   415       397           2         16     0
- 9  1979   505       504           1          0     0
-10  1980   613       613           0          0     0
-11  1981   922       922           0          0     0
-12  1982  1000      1000           0          0     0
-13  1983  1037      1037           0          0     0
-14  1984  1081      1081           0          0     0
-15  1985   945       945           0          0     0
-16  1986  1085      1085           0          0     0
-17  1987  1131      1131           0          0     0
-18  1988   930       930           0          0     0
-19  1990  1141      1141           0          0     0
-20  1991  1093      1093           0          0     0
-21  1992  1069      1071           0          0     2
-22  1993   930       930           0          0     0
-23  1994   835       835           0          0     0
-24  1995   935       935           0          0     0
-25  1996   813       813           0          0     0
-26  1997   887       887           0          0     0
-27  1998   758       758           0          0     0
-28  1999   777       777           0          0     0
-29  2000   811       811           0          0     0
-30  2001   839       839           0          0     0
-31  2002   836       836           0          0     0</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb94"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a>retry <span class="ot">&lt;-</span> <span class="fu">map</span>(<span class="fu">c</span>(<span class="dv">1971</span>, <span class="dv">2005</span>, <span class="dv">2015</span>), \(y)</span>
-<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a>             <span class="fu">scrape_year</span>(y, <span class="fu">paste0</span>(<span class="st">&quot;https://waikikiroughwaterswim.com/results-&quot;</span>, y, <span class="st">&quot;/&quot;</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 1971</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2005</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Scraping 2015</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb98"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bind_rows</span>(<span class="fu">map</span>(retry, <span class="st">&quot;log&quot;</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 3 × 6
-   year url              status table_used rows_extracted total_finishers_repo…¹
-  &lt;dbl&gt; &lt;chr&gt;            &lt;chr&gt;  &lt;chr&gt;               &lt;int&gt; &lt;chr&gt;                 
-1  1971 https://waikiki… error… &lt;NA&gt;                    0 &lt;NA&gt;                  
-2  2005 https://waikiki… error… &lt;NA&gt;                    0 &lt;NA&gt;                  
-3  2015 https://waikiki… error… &lt;NA&gt;                    0 &lt;NA&gt;                  
-# ℹ abbreviated name: ¹​total_finishers_reported</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb100"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" aria-hidden="true" tabindex="-1"></a>all_data <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(all_data, <span class="fu">compact</span>(<span class="fu">map</span>(retry, <span class="st">&quot;data&quot;</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb101"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rvest)</span>
-<span id="cb101-2"><a href="#cb101-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb101-3"><a href="#cb101-3" aria-hidden="true" tabindex="-1"></a>inspect_page <span class="ot">&lt;-</span> <span class="cf">function</span>(year) {</span>
-<span id="cb101-4"><a href="#cb101-4" aria-hidden="true" tabindex="-1"></a>  url <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;https://waikikiroughwaterswim.com/results-&quot;</span>, year, <span class="st">&quot;/&quot;</span>)</span>
-<span id="cb101-5"><a href="#cb101-5" aria-hidden="true" tabindex="-1"></a>  pg  <span class="ot">&lt;-</span> <span class="fu">read_html</span>(url)</span>
-<span id="cb101-6"><a href="#cb101-6" aria-hidden="true" tabindex="-1"></a>  tabs <span class="ot">&lt;-</span> <span class="fu">html_elements</span>(pg, <span class="st">&quot;table&quot;</span>)</span>
-<span id="cb101-7"><a href="#cb101-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">=====&quot;</span>, year, <span class="st">&quot;:&quot;</span>, <span class="fu">length</span>(tabs), <span class="st">&quot;table(s)</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb101-8"><a href="#cb101-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(tabs)) {</span>
-<span id="cb101-9"><a href="#cb101-9" aria-hidden="true" tabindex="-1"></a>    t <span class="ot">&lt;-</span> <span class="fu">html_table</span>(tabs[[i]], <span class="at">header =</span> <span class="cn">FALSE</span>, <span class="at">convert =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb101-10"><a href="#cb101-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">cat</span>(<span class="st">&quot;-- table&quot;</span>, i, <span class="st">&quot;(&quot;</span>, <span class="fu">nrow</span>(t), <span class="st">&quot;rows )</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb101-11"><a href="#cb101-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">head</span>(t, <span class="dv">4</span>))</span>
-<span id="cb101-12"><a href="#cb101-12" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb101-13"><a href="#cb101-13" aria-hidden="true" tabindex="-1"></a>  embeds <span class="ot">&lt;-</span> <span class="fu">html_attr</span>(<span class="fu">html_elements</span>(pg, <span class="st">&quot;iframe, embed, object&quot;</span>), <span class="st">&quot;src&quot;</span>)</span>
-<span id="cb101-14"><a href="#cb101-14" aria-hidden="true" tabindex="-1"></a>  links  <span class="ot">&lt;-</span> <span class="fu">html_attr</span>(<span class="fu">html_elements</span>(pg, <span class="st">&quot;a&quot;</span>), <span class="st">&quot;href&quot;</span>)</span>
-<span id="cb101-15"><a href="#cb101-15" aria-hidden="true" tabindex="-1"></a>  files  <span class="ot">&lt;-</span> links[<span class="fu">str_detect</span>(links, <span class="st">&quot;(?i)</span><span class="sc">\\</span><span class="st">.(pdf|xlsx?|csv)$|docs</span><span class="sc">\\</span><span class="st">.google|drive</span><span class="sc">\\</span><span class="st">.google&quot;</span>)]</span>
-<span id="cb101-16"><a href="#cb101-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;embedded:&quot;</span>, <span class="cf">if</span> (<span class="fu">length</span>(embeds)) embeds <span class="cf">else</span> <span class="st">&quot;none&quot;</span>, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb101-17"><a href="#cb101-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;file links:&quot;</span>, <span class="cf">if</span> (<span class="fu">length</span>(files)) files <span class="cf">else</span> <span class="st">&quot;none&quot;</span>, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
-<span id="cb101-18"><a href="#cb101-18" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb101-19"><a href="#cb101-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb101-20"><a href="#cb101-20" aria-hidden="true" tabindex="-1"></a><span class="fu">walk</span>(<span class="fu">c</span>(<span class="dv">1989</span>, <span class="dv">2003</span>, <span class="dv">2008</span>, <span class="dv">2014</span>), inspect_page)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>
-===== 1989 : 1 table(s)
--- table 1 ( 1087 rows )
-# A tibble: 4 × 9
-  X1           X2          X3     X4        X5    X6           X7    X8    X9   
-  &lt;chr&gt;        &lt;chr&gt;       &lt;chr&gt;  &lt;chr&gt;     &lt;chr&gt; &lt;chr&gt;        &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;
-1 &quot;First Name&quot; &quot;Last Name&quot; &quot;From&quot; &quot;Time&quot;    &quot;Age&quot; &quot;Division P… &quot;Sex… &quot;Ove… &quot;Div…
-2 &quot;&quot;           &quot;&quot;          &quot;&quot;     &quot;&quot;        &quot;&quot;    &quot;&quot;           &quot;&quot;    &quot;&quot;    &quot;&quot;   
-3 &quot;MALINDA&quot;    &quot;ABELL&quot;     &quot;HI&quot;   &quot;2:30:54&quot; &quot;38&quot;  &quot;39&quot;         &quot;295&quot; &quot;101… &quot;F35…
-4 &quot;LYNN&quot;       &quot;ABRAHAM&quot;   &quot;HI&quot;   &quot;1:28:43&quot; &quot;28&quot;  &quot;26&quot;         &quot;115&quot; &quot;440&quot; &quot;F25…
-embedded: NA 
-file links: none 
-
-===== 2003 : 3 table(s)
--- table 1 ( 363 rows )
-# A tibble: 4 × 9
-  X1          X2       X3           X4           X5     X6     X7    X8    X9   
-  &lt;chr&gt;       &lt;chr&gt;    &lt;chr&gt;        &lt;chr&gt;        &lt;chr&gt;  &lt;chr&gt;  &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;
-1 &quot;Div Place&quot; &quot;DIV&quot;    &quot;FIRST NAME&quot; &quot;LAST NAME&quot;  &quot;From&quot; &quot;TIME&quot; &quot;AGE&quot; &quot;OVE… &quot;SEX&quot;
-2 &quot;&quot;          &quot;&quot;       &quot;&quot;           &quot;&quot;           &quot;&quot;     &quot;&quot;     &quot;&quot;    &quot;&quot;    &quot;&quot;   
-3 &quot;1&quot;         &quot;F*****&quot; &quot;TRUDEE&quot;     &quot;HUTCHINSON&quot; &quot;AUS&quot;  &quot;1:17… &quot;22&quot;  &quot;7&quot;   &quot;1&quot;  
-4 &quot;2&quot;         &quot;F*****&quot; &quot;JESSICA&quot;    &quot;AFFLECK&quot;    &quot;HI&quot;   &quot;1:17… &quot;20&quot;  &quot;10&quot;  &quot;2&quot;  
--- table 2 ( 363 rows )
-# A tibble: 4 × 3
-  X1                                                                 X2    X3   
-  &lt;chr&gt;                                                              &lt;chr&gt; &lt;chr&gt;
-1 &quot;PLACE\tSEX\tAGE\tLAST NAME\tFIRST NAME\tCITY\tSTATE\tCOUNTRY\tTI… &quot;&quot;    &quot;&quot;   
-2 &quot;&quot;                                                                 &quot;&quot;    &quot;&quot;   
-3 &quot;1\tM\t25\tCLELAND\tGRANT\tBAULKHAM HILLS\tAUSTRALIA\t1&quot;           &quot;04&quot;  &quot;25&quot; 
-4 &quot;2\tM\t33\tKOSTICH\tALEX\tLOS ANGELES\tCA\tUSA\t1&quot;                 &quot;05&quot;  &quot;30&quot; 
--- table 3 ( 36 rows )
-# A tibble: 4 × 8
-  X1     X2      X3        X4                    X5    X6     X7     X8   
-  &lt;chr&gt;  &lt;chr&gt;   &lt;chr&gt;     &lt;chr&gt;                 &lt;chr&gt; &lt;chr&gt;  &lt;chr&gt;  &lt;chr&gt;
-1 DIV    Entries Finishers &quot;&quot;                    &quot;&quot;    &quot;Male&quot; Female &quot;&quot;   
-2 F01-10 3       0         &quot;Entries&quot;             &quot;64%&quot; &quot;36%&quot;  100%   &quot;&quot;   
-3 F11-12 16      2         &quot;Finishers&quot;           &quot;72%&quot; &quot;28%&quot;  100%   &quot;&quot;   
-4 F13-14 18      10        &quot;Finish Success Rate&quot; &quot;&quot;    &quot;&quot;     34%    &quot;&quot;   
-embedded: NA 
-file links: none 
-
-===== 2008 : 2 table(s)
--- table 1 ( 731 rows )
-# A tibble: 4 × 6
-  X1                   X2               X3         X4    X5    X6        
-  &lt;chr&gt;                &lt;chr&gt;            &lt;chr&gt;      &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;     
-1 MALE OVERALL RESULTS &quot;&quot;               &quot;&quot;         &quot;&quot;    &quot;&quot;    &quot;&quot;        
-2 1                    &quot;TRENT GRIMSEY&quot;  &quot;CASHMERE&quot; &quot;&quot;    &quot;AUS&quot; &quot;47:59:00&quot;
-3 2                    &quot;MINOGUE JOSH&quot;   &quot;THIRROUL&quot; &quot;&quot;    &quot;AUS&quot; &quot;52:16:00&quot;
-4 3                    &quot;BRENDAN CAPELL&quot; &quot;&quot;         &quot;&quot;    &quot;AUS&quot; &quot;52:27:00&quot;
--- table 2 ( 108 rows )
-# A tibble: 4 × 8
-  X1    X2             X3    X4    X5     X6         X7      X8      
-  &lt;chr&gt; &lt;chr&gt;          &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;  &lt;chr&gt;      &lt;chr&gt;   &lt;chr&gt;   
-1 Place Name           No.   Div   Div    &quot;City&quot;     &quot;State&quot; Time    
-2 1     TRENT GRIMSEY  276   1     M19-24 &quot;CASHMERE&quot; &quot;&quot;      47:59:00
-3 2     MINOGUE JOSH   220   2     M19-24 &quot;THIRROUL&quot; &quot;&quot;      52:16:00
-4 3     BRENDAN CAPELL 335   3     M19-24 &quot;&quot;         &quot;&quot;      52:27:00
-embedded: NA 
-file links: none 
-
-===== 2014 : 3 table(s)
--- table 1 ( 70 rows )
-# A tibble: 4 × 10
-  X1                     X2      X3    X4    X5    X6    X7    X8    X9    X10  
-  &lt;chr&gt;                  &lt;chr&gt;   &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;
-1 FEMALE OVERALL RESULTS &quot;&quot;      &quot;&quot;    &quot;&quot;    &quot;&quot;    &quot;&quot;    &quot;&quot;    &quot;&quot;    &quot;&quot;    &quot;&quot;   
-2 Place                  &quot;Numbe… &quot;LNa… &quot;FNa… &quot;Sex&quot; &quot;Cit… &quot;Sta… &quot;Div… &quot;Tim… &quot;Pen…
-3 1                      &quot;168&quot;   &quot;Man… &quot;Bec… &quot;F&quot;   &quot;Hom… &quot;IL&quot;  &quot;F15… &quot;51:… &quot;&quot;   
-4 2                      &quot;1126&quot;  &quot;Lee&quot; &quot;Kar… &quot;F&quot;   &quot;Twi… &quot;AU&quot;  &quot;F19… &quot;51:… &quot;&quot;   
--- table 2 ( 836 rows )
-# A tibble: 4 × 9
-  X1    X2     X3        X4       X5    X6               X7    X8       X9      
-  &lt;chr&gt; &lt;chr&gt;  &lt;chr&gt;     &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt;            &lt;chr&gt; &lt;chr&gt;    &lt;chr&gt;   
-1 Place Number LName     FName    Sex   City             State Division Time    
-2 1     1334   Huitenga  Simon    M     Perth            WA    M25-29   45:36:00
-3 2     1      Mainstone Rhys     M     Perth            WA    M19-24   45:41:00
-4 3     88     Hirai     Yasunari M     Surfers Paradise QL    M19-24   45:48:00
--- table 3 ( 28 rows )
-# A tibble: 4 × 9
-  X1                    X2       X3       X4       X5    X6    X7    X8    X9   
-  &lt;chr&gt;                 &lt;chr&gt;    &lt;chr&gt;    &lt;chr&gt;    &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt; &lt;chr&gt;
-1 FEMALE AGE GROUP: FIN &quot;&quot;       &quot;&quot;       &quot;&quot;       &quot;&quot;    &quot;&quot;    &quot;&quot;    &quot;&quot;    &quot;&quot;   
-2 Place                 &quot;Number&quot; &quot;LName&quot;  &quot;FName&quot;  &quot;Sex&quot; &quot;Cit… &quot;Sta… &quot;Div… &quot;Tim…
-3 1                     &quot;1227&quot;   &quot;Upshaw&quot; &quot;Polly&quot;  &quot;F&quot;   &quot;Wal… &quot;CA&quot;  &quot;F-F… &quot;1:0…
-4 2                     &quot;1244&quot;   &quot;Quin&quot;   &quot;Kelly … &quot;F&quot;   &quot;Hon… &quot;HI&quot;  &quot;F-F… &quot;1:0…
-embedded: NA 
-file links: none </code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb103"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Dump every table from the Waikiki Roughwater results pages that the main</span></span>
-<span id="cb103-2"><a href="#cb103-2" aria-hidden="true" tabindex="-1"></a><span class="co"># script could not read (1989, 2003–2014), one CSV per table, so each year&#39;s</span></span>
-<span id="cb103-3"><a href="#cb103-3" aria-hidden="true" tabindex="-1"></a><span class="co"># layout can be checked before anything is merged into the main dataset.</span></span>
-<span id="cb103-4"><a href="#cb103-4" aria-hidden="true" tabindex="-1"></a><span class="co">#</span></span>
-<span id="cb103-5"><a href="#cb103-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Values are kept exactly as text, as shown on the page. The only changes:</span></span>
-<span id="cb103-6"><a href="#cb103-6" aria-hidden="true" tabindex="-1"></a><span class="co">#   * blank rows and repeated header rows are dropped</span></span>
-<span id="cb103-7"><a href="#cb103-7" aria-hidden="true" tabindex="-1"></a><span class="co">#   * a row whose only content is its first cell (e.g. &quot;MALE OVERALL RESULTS&quot;,</span></span>
-<span id="cb103-8"><a href="#cb103-8" aria-hidden="true" tabindex="-1"></a><span class="co">#     &quot;FEMALE AGE GROUP: FIN&quot;) is treated as a section label and moved into a</span></span>
-<span id="cb103-9"><a href="#cb103-9" aria-hidden="true" tabindex="-1"></a><span class="co">#     `section` column for the rows under it</span></span>
-<span id="cb103-10"><a href="#cb103-10" aria-hidden="true" tabindex="-1"></a><span class="co">#   * if a table has no header row, its columns are named x1, x2, ... (no names</span></span>
-<span id="cb103-11"><a href="#cb103-11" aria-hidden="true" tabindex="-1"></a><span class="co">#     are guessed)</span></span>
-<span id="cb103-12"><a href="#cb103-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb103-13"><a href="#cb103-13" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rvest)</span>
-<span id="cb103-14"><a href="#cb103-14" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb103-15"><a href="#cb103-15" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(purrr)</span>
-<span id="cb103-16"><a href="#cb103-16" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)</span>
-<span id="cb103-17"><a href="#cb103-17" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readr)</span>
-<span id="cb103-18"><a href="#cb103-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb103-19"><a href="#cb103-19" aria-hidden="true" tabindex="-1"></a>years   <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1989</span>, <span class="dv">2003</span><span class="sc">:</span><span class="dv">2004</span>, <span class="dv">2006</span><span class="sc">:</span><span class="dv">2014</span>)</span>
-<span id="cb103-20"><a href="#cb103-20" aria-hidden="true" tabindex="-1"></a>out_dir <span class="ot">&lt;-</span> <span class="st">&quot;raw_tables&quot;</span></span>
-<span id="cb103-21"><a href="#cb103-21" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(out_dir, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb103-22"><a href="#cb103-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb103-23"><a href="#cb103-23" aria-hidden="true" tabindex="-1"></a><span class="co"># A header row has at least 3 filled cells and mentions &quot;place&quot; or &quot;name&quot;.</span></span>
-<span id="cb103-24"><a href="#cb103-24" aria-hidden="true" tabindex="-1"></a>is_header_row <span class="ot">&lt;-</span> <span class="cf">function</span>(r) {</span>
-<span id="cb103-25"><a href="#cb103-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(r <span class="sc">!=</span> <span class="st">&quot;&quot;</span>) <span class="sc">&gt;=</span> <span class="dv">3</span> <span class="sc">&amp;&amp;</span> <span class="fu">any</span>(<span class="fu">str_detect</span>(r, <span class="st">&quot;(?i)place|name&quot;</span>))</span>
-<span id="cb103-26"><a href="#cb103-26" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb103-27"><a href="#cb103-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb103-28"><a href="#cb103-28" aria-hidden="true" tabindex="-1"></a>tidy_any_table <span class="ot">&lt;-</span> <span class="cf">function</span>(raw) {</span>
-<span id="cb103-29"><a href="#cb103-29" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">lapply</span>(raw, \(x) <span class="fu">str_squish</span>(<span class="fu">as.character</span>(x))),</span>
-<span id="cb103-30"><a href="#cb103-30" aria-hidden="true" tabindex="-1"></a>                     <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb103-31"><a href="#cb103-31" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> m[<span class="fu">apply</span>(m, <span class="dv">1</span>, \(r) <span class="fu">any</span>(r <span class="sc">!=</span> <span class="st">&quot;&quot;</span>)), , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb103-32"><a href="#cb103-32" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">nrow</span>(m) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
-<span id="cb103-33"><a href="#cb103-33" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb103-34"><a href="#cb103-34" aria-hidden="true" tabindex="-1"></a>  hdr_idx <span class="ot">&lt;-</span> <span class="fu">which</span>(<span class="fu">apply</span>(m, <span class="dv">1</span>, is_header_row))</span>
-<span id="cb103-35"><a href="#cb103-35" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(hdr_idx) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb103-36"><a href="#cb103-36" aria-hidden="true" tabindex="-1"></a>    header <span class="ot">&lt;-</span> <span class="fu">as.character</span>(<span class="fu">unlist</span>(m[hdr_idx[<span class="dv">1</span>], ]))</span>
-<span id="cb103-37"><a href="#cb103-37" aria-hidden="true" tabindex="-1"></a>    is_hdr <span class="ot">&lt;-</span> <span class="fu">apply</span>(m, <span class="dv">1</span>, \(r) <span class="fu">identical</span>(<span class="fu">as.character</span>(r), header))</span>
-<span id="cb103-38"><a href="#cb103-38" aria-hidden="true" tabindex="-1"></a>    m <span class="ot">&lt;-</span> m[<span class="sc">!</span>is_hdr, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb103-39"><a href="#cb103-39" aria-hidden="true" tabindex="-1"></a>    nm <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(header <span class="sc">==</span> <span class="st">&quot;&quot;</span>, <span class="fu">paste0</span>(<span class="st">&quot;x&quot;</span>, <span class="fu">seq_along</span>(header)), header)</span>
-<span id="cb103-40"><a href="#cb103-40" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
-<span id="cb103-41"><a href="#cb103-41" aria-hidden="true" tabindex="-1"></a>    nm <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;x&quot;</span>, <span class="fu">seq_len</span>(<span class="fu">ncol</span>(m)))</span>
-<span id="cb103-42"><a href="#cb103-42" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb103-43"><a href="#cb103-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(m) <span class="ot">&lt;-</span> <span class="fu">make.unique</span>(nm)</span>
-<span id="cb103-44"><a href="#cb103-44" aria-hidden="true" tabindex="-1"></a>  </span>
-<span id="cb103-45"><a href="#cb103-45" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">ncol</span>(m) <span class="sc">&gt;=</span> <span class="dv">2</span>) {</span>
-<span id="cb103-46"><a href="#cb103-46" aria-hidden="true" tabindex="-1"></a>    others     <span class="ot">&lt;-</span> m[, <span class="sc">-</span><span class="dv">1</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb103-47"><a href="#cb103-47" aria-hidden="true" tabindex="-1"></a>    is_section <span class="ot">&lt;-</span> m[[<span class="dv">1</span>]] <span class="sc">!=</span> <span class="st">&quot;&quot;</span> <span class="sc">&amp;</span> <span class="fu">apply</span>(others, <span class="dv">1</span>, \(r) <span class="fu">all</span>(r <span class="sc">==</span> <span class="st">&quot;&quot;</span>))</span>
-<span id="cb103-48"><a href="#cb103-48" aria-hidden="true" tabindex="-1"></a>    labels     <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA_character_</span>, m[[<span class="dv">1</span>]][is_section])</span>
-<span id="cb103-49"><a href="#cb103-49" aria-hidden="true" tabindex="-1"></a>    m<span class="sc">$</span>section  <span class="ot">&lt;-</span> labels[<span class="fu">cumsum</span>(is_section) <span class="sc">+</span> <span class="dv">1</span>]</span>
-<span id="cb103-50"><a href="#cb103-50" aria-hidden="true" tabindex="-1"></a>    m <span class="ot">&lt;-</span> m[<span class="sc">!</span>is_section, , drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
-<span id="cb103-51"><a href="#cb103-51" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
-<span id="cb103-52"><a href="#cb103-52" aria-hidden="true" tabindex="-1"></a>    m<span class="sc">$</span>section <span class="ot">&lt;-</span> <span class="cn">NA_character_</span></span>
-<span id="cb103-53"><a href="#cb103-53" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb103-54"><a href="#cb103-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">data =</span> m, <span class="at">header_found =</span> <span class="fu">length</span>(hdr_idx) <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
-<span id="cb103-55"><a href="#cb103-55" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb103-56"><a href="#cb103-56" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb103-57"><a href="#cb103-57" aria-hidden="true" tabindex="-1"></a>dump_page <span class="ot">&lt;-</span> <span class="cf">function</span>(year) {</span>
-<span id="cb103-58"><a href="#cb103-58" aria-hidden="true" tabindex="-1"></a>  url <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;https://waikikiroughwaterswim.com/results-&quot;</span>, year, <span class="st">&quot;/&quot;</span>)</span>
-<span id="cb103-59"><a href="#cb103-59" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Reading &quot;</span>, year)</span>
-<span id="cb103-60"><a href="#cb103-60" aria-hidden="true" tabindex="-1"></a>  <span class="fu">Sys.sleep</span>(<span class="dv">1</span>)</span>
-<span id="cb103-61"><a href="#cb103-61" aria-hidden="true" tabindex="-1"></a>  tables <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(</span>
-<span id="cb103-62"><a href="#cb103-62" aria-hidden="true" tabindex="-1"></a>    <span class="fu">read_html</span>(url) <span class="sc">|&gt;</span> <span class="fu">html_elements</span>(<span class="st">&quot;table&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb103-63"><a href="#cb103-63" aria-hidden="true" tabindex="-1"></a>      <span class="fu">html_table</span>(<span class="at">header =</span> <span class="cn">FALSE</span>, <span class="at">convert =</span> <span class="cn">FALSE</span>),</span>
-<span id="cb103-64"><a href="#cb103-64" aria-hidden="true" tabindex="-1"></a>    <span class="at">error =</span> \(e) { <span class="fu">message</span>(<span class="st">&quot;  &quot;</span>, year, <span class="st">&quot;: &quot;</span>, <span class="fu">conditionMessage</span>(e)); <span class="fu">list</span>() }</span>
-<span id="cb103-65"><a href="#cb103-65" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb103-66"><a href="#cb103-66" aria-hidden="true" tabindex="-1"></a>  <span class="fu">imap_dfr</span>(tables, \(raw, i) {</span>
-<span id="cb103-67"><a href="#cb103-67" aria-hidden="true" tabindex="-1"></a>    res <span class="ot">&lt;-</span> <span class="fu">tidy_any_table</span>(raw)</span>
-<span id="cb103-68"><a href="#cb103-68" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">is.null</span>(res)) <span class="fu">return</span>(<span class="cn">NULL</span>)</span>
-<span id="cb103-69"><a href="#cb103-69" aria-hidden="true" tabindex="-1"></a>    f <span class="ot">&lt;-</span> <span class="fu">file.path</span>(out_dir, <span class="fu">sprintf</span>(<span class="st">&quot;%d_table%d.csv&quot;</span>, year, i))</span>
-<span id="cb103-70"><a href="#cb103-70" aria-hidden="true" tabindex="-1"></a>    <span class="fu">write_csv</span>(res<span class="sc">$</span>data, f, <span class="at">na =</span> <span class="st">&quot;NA&quot;</span>)</span>
-<span id="cb103-71"><a href="#cb103-71" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tibble</span>(</span>
-<span id="cb103-72"><a href="#cb103-72" aria-hidden="true" tabindex="-1"></a>      <span class="at">year =</span> year, <span class="at">table =</span> i,</span>
-<span id="cb103-73"><a href="#cb103-73" aria-hidden="true" tabindex="-1"></a>      <span class="at">rows =</span> <span class="fu">nrow</span>(res<span class="sc">$</span>data),</span>
-<span id="cb103-74"><a href="#cb103-74" aria-hidden="true" tabindex="-1"></a>      <span class="at">header_found =</span> res<span class="sc">$</span>header_found,</span>
-<span id="cb103-75"><a href="#cb103-75" aria-hidden="true" tabindex="-1"></a>      <span class="at">columns  =</span> <span class="fu">paste</span>(<span class="fu">setdiff</span>(<span class="fu">names</span>(res<span class="sc">$</span>data), <span class="st">&quot;section&quot;</span>), <span class="at">collapse =</span> <span class="st">&quot; | &quot;</span>),</span>
-<span id="cb103-76"><a href="#cb103-76" aria-hidden="true" tabindex="-1"></a>      <span class="at">sections =</span> <span class="fu">paste</span>(<span class="fu">unique</span>(<span class="fu">na.omit</span>(res<span class="sc">$</span>data<span class="sc">$</span>section)), <span class="at">collapse =</span> <span class="st">&quot; | &quot;</span>),</span>
-<span id="cb103-77"><a href="#cb103-77" aria-hidden="true" tabindex="-1"></a>      <span class="at">file =</span> f</span>
-<span id="cb103-78"><a href="#cb103-78" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb103-79"><a href="#cb103-79" aria-hidden="true" tabindex="-1"></a>  })</span>
-<span id="cb103-80"><a href="#cb103-80" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb103-81"><a href="#cb103-81" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb103-82"><a href="#cb103-82" aria-hidden="true" tabindex="-1"></a>index <span class="ot">&lt;-</span> <span class="fu">map_dfr</span>(years, dump_page)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 1989</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2003</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2004</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2006</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2007</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2008</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2009</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2010</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2011</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2012</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2013</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Reading 2014</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb116"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb116-1"><a href="#cb116-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(index, <span class="fu">file.path</span>(out_dir, <span class="st">&quot;_index.csv&quot;</span>))</span>
-<span id="cb116-2"><a href="#cb116-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">select</span>(index, year, table, rows, header_found, columns), <span class="at">n =</span> <span class="cn">Inf</span>, <span class="at">width =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 26 × 5
-    year table  rows header_found
-   &lt;dbl&gt; &lt;int&gt; &lt;int&gt; &lt;lgl&gt;       
- 1  1989     1  1085 TRUE        
- 2  2003     1   361 TRUE        
- 3  2003     2   361 FALSE       
- 4  2003     3    34 FALSE       
- 5  2004     1   879 TRUE        
- 6  2006     1   604 TRUE        
- 7  2007     1   706 TRUE        
- 8  2007     2   706 TRUE        
- 9  2008     1   638 TRUE        
-10  2008     2   100 TRUE        
-11  2009     1   802 TRUE        
-12  2009     2   802 FALSE       
-13  2010     1   908 FALSE       
-14  2010     2   879 TRUE        
-15  2010     3   930 TRUE        
-16  2010     4    46 FALSE       
-17  2011     1   865 TRUE        
-18  2011     2   865 TRUE        
-19  2012     1   891 TRUE        
-20  2012     2   891 TRUE        
-21  2013     1   924 TRUE        
-22  2013     2   923 TRUE        
-23  2013     3    26 TRUE        
-24  2014     1    68 TRUE        
-25  2014     2   835 TRUE        
-26  2014     3    26 TRUE        
-   columns                                                                      
-   &lt;chr&gt;                                                                        
- 1 First Name | Last Name | From | Time | Age | Division Place | Sex Place | Ov…
- 2 Div Place | DIV | FIRST NAME | LAST NAME | From | TIME | AGE | OVER | SEX    
- 3 x1 | x2 | x3                                                                 
- 4 x1 | x2 | x3 | x4 | x5 | x6 | x7 | x8                                        
- 5 DIV | NO. | LAST NAME | FIRST NAME | CITY | STATE | COUNTRY | PLACE | DIVPLA…
- 6 SEX | AGE | LAST NAME | FIRST NAME | CITY | STATE | COUNTRY | DIV | PLACE | …
- 7 Place | Name | City | Age | Overall | Time | Pace                            
- 8 Place | Name | City | Bib No | Age | Age Group | Time | Pace                 
- 9 Place | Name | City | State | Country | Time                                 
-10 Place | Name | No. | Div | Div.1 | City | State | Time                       
-11 Place | Name | City | State | Country | Time                                 
-12 x1 | x2 | x3                                                                 
-13 x1 | x2 | x3                                                                 
-14 Place | FName | LName | Bib | Div Plc | Div | City | State | Time            
-15 First Name | Last Name | From | Time | Age | Division Place | Sex Place | Ov…
-16 x1 | x2 | x3 | x4 | x5 | x6 | x7 | x8 | x9                                   
-17 Place | FName | LName | Bib | Div Plc | Div | City | State | Time            
-18 Place | FName | LName | Bib | Div Plc | Div | City | State | Time            
-19 Place | Bib | FName | LName | City | State | Div Plc | Div | Military | Time 
-20 Place | Bib | FName | LName | City | State | Div Plc | Div | Military | Time 
-21 Place | FName | LName | Heat | City | State | Div Plc | Div | Time | Penalty 
-22 Place | FName | LName | Heat | City | State | Div Plc | Div | Time | Penalty 
-23 Place | FName | LName | Heat | City | State | Div Plc | Div | Time | Penalty 
-24 Place | Number | LName | FName | Sex | City | State | Division | Time | Pena…
-25 Place | Number | LName | FName | Sex | City | State | Division | Time        
-26 Place | Number | LName | FName | Sex | City | State | Division | Time        </code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb118"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb118-1"><a href="#cb118-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Add 1989 and 2003–2014 (from the raw_tables/ CSVs written by</span></span>
-<span id="cb118-2"><a href="#cb118-2" aria-hidden="true" tabindex="-1"></a><span class="co"># dump_other_formats.R) to the main 1970–2002 dataset.</span></span>
-<span id="cb118-3"><a href="#cb118-3" aria-hidden="true" tabindex="-1"></a><span class="co">#</span></span>
-<span id="cb118-4"><a href="#cb118-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Values stay exactly as on the pages. Column NAMES are standardized only where</span></span>
-<span id="cb118-5"><a href="#cb118-5" aria-hidden="true" tabindex="-1"></a><span class="co"># the meaning is unambiguous (e.g. &quot;FName&quot; / &quot;FIRST NAME&quot; -&gt; first_name).</span></span>
-<span id="cb118-6"><a href="#cb118-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Columns whose meaning varies by year are left under their own names; in</span></span>
-<span id="cb118-7"><a href="#cb118-7" aria-hidden="true" tabindex="-1"></a><span class="co"># particular &quot;Place&quot; is kept as `place` (NOT merged into overall_place), because</span></span>
-<span id="cb118-8"><a href="#cb118-8" aria-hidden="true" tabindex="-1"></a><span class="co"># in some years it may be place within sex rather than overall place.</span></span>
-<span id="cb118-9"><a href="#cb118-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-10"><a href="#cb118-10" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb118-11"><a href="#cb118-11" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(purrr)</span>
-<span id="cb118-12"><a href="#cb118-12" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readr)</span>
-<span id="cb118-13"><a href="#cb118-13" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)</span>
-<span id="cb118-14"><a href="#cb118-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-15"><a href="#cb118-15" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- Which table to use for each year (edit here if you disagree) -----------</span></span>
-<span id="cb118-16"><a href="#cb118-16" aria-hidden="true" tabindex="-1"></a>chosen <span class="ot">&lt;-</span> <span class="fu">tribble</span>(</span>
-<span id="cb118-17"><a href="#cb118-17" aria-hidden="true" tabindex="-1"></a>  <span class="sc">~</span>year, <span class="sc">~</span>table, <span class="sc">~</span>note,</span>
-<span id="cb118-18"><a href="#cb118-18" aria-hidden="true" tabindex="-1"></a>  <span class="dv">1989</span>, <span class="dv">1</span>, <span class="st">&quot;alphabetical listing with all columns&quot;</span>,</span>
-<span id="cb118-19"><a href="#cb118-19" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2003</span>, <span class="dv">1</span>, <span class="st">&quot;age-group listing (table 2 is malformed: rows packed into one cell)&quot;</span>,</span>
-<span id="cb118-20"><a href="#cb118-20" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2004</span>, <span class="dv">1</span>, <span class="st">&quot;&quot;</span>,</span>
-<span id="cb118-21"><a href="#cb118-21" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2006</span>, <span class="dv">1</span>, <span class="st">&quot;&quot;</span>,</span>
-<span id="cb118-22"><a href="#cb118-22" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2007</span>, <span class="dv">1</span>, <span class="st">&quot;CHECK: table 2 has the same 706 rows with Bib No and Age Group; unclear which column is overall place&quot;</span>,</span>
-<span id="cb118-23"><a href="#cb118-23" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2008</span>, <span class="dv">1</span>, <span class="st">&quot;overall listing split by sex sections (see `section`); table 2 is a 100-row age-group list&quot;</span>,</span>
-<span id="cb118-24"><a href="#cb118-24" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2009</span>, <span class="dv">1</span>, <span class="st">&quot;table 2 has no headers&quot;</span>,</span>
-<span id="cb118-25"><a href="#cb118-25" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2010</span>, <span class="dv">2</span>, <span class="st">&quot;table 3 (930 rows, 1970s-2002 style columns) looks copied from another year; table 1 has no headers&quot;</span>,</span>
-<span id="cb118-26"><a href="#cb118-26" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2011</span>, <span class="dv">1</span>, <span class="st">&quot;table 2 has the same columns and row count&quot;</span>,</span>
-<span id="cb118-27"><a href="#cb118-27" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2012</span>, <span class="dv">1</span>, <span class="st">&quot;table 2 has the same columns and row count&quot;</span>,</span>
-<span id="cb118-28"><a href="#cb118-28" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2013</span>, <span class="dv">1</span>, <span class="st">&quot;CHECK: table 2 has 923 rows (1 fewer); table 3 (26 rows) may be a fins division&quot;</span>,</span>
-<span id="cb118-29"><a href="#cb118-29" aria-hidden="true" tabindex="-1"></a>  <span class="dv">2014</span>, <span class="dv">2</span>, <span class="st">&quot;table 1 = women-only overall subset; table 3 (26 rows) = fins division&quot;</span></span>
-<span id="cb118-30"><a href="#cb118-30" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb118-31"><a href="#cb118-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-32"><a href="#cb118-32" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- Unambiguous column-name synonyms ---------------------------------------</span></span>
-<span id="cb118-33"><a href="#cb118-33" aria-hidden="true" tabindex="-1"></a>std_names <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
-<span id="cb118-34"><a href="#cb118-34" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">str_to_lower</span>(n) <span class="sc">|&gt;</span></span>
-<span id="cb118-35"><a href="#cb118-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_replace_all</span>(<span class="st">&quot;[^a-z0-9]+&quot;</span>, <span class="st">&quot;_&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb118-36"><a href="#cb118-36" aria-hidden="true" tabindex="-1"></a>    <span class="fu">str_remove_all</span>(<span class="st">&quot;^_|_$&quot;</span>)</span>
-<span id="cb118-37"><a href="#cb118-37" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">recode</span>(n,</span>
-<span id="cb118-38"><a href="#cb118-38" aria-hidden="true" tabindex="-1"></a>              <span class="at">fname =</span> <span class="st">&quot;first_name&quot;</span>, <span class="at">lname =</span> <span class="st">&quot;last_name&quot;</span>,</span>
-<span id="cb118-39"><a href="#cb118-39" aria-hidden="true" tabindex="-1"></a>              <span class="at">div_place =</span> <span class="st">&quot;division_place&quot;</span>, <span class="at">div_plc =</span> <span class="st">&quot;division_place&quot;</span>,</span>
-<span id="cb118-40"><a href="#cb118-40" aria-hidden="true" tabindex="-1"></a>              <span class="at">divplace =</span> <span class="st">&quot;division_place&quot;</span>,</span>
-<span id="cb118-41"><a href="#cb118-41" aria-hidden="true" tabindex="-1"></a>              <span class="at">div =</span> <span class="st">&quot;division&quot;</span>, <span class="at">age_group =</span> <span class="st">&quot;division&quot;</span>,</span>
-<span id="cb118-42"><a href="#cb118-42" aria-hidden="true" tabindex="-1"></a>              <span class="at">no =</span> <span class="st">&quot;bib&quot;</span>, <span class="at">bib_no =</span> <span class="st">&quot;bib&quot;</span>, <span class="at">number =</span> <span class="st">&quot;bib&quot;</span>,</span>
-<span id="cb118-43"><a href="#cb118-43" aria-hidden="true" tabindex="-1"></a>              <span class="at">over =</span> <span class="st">&quot;overall_place&quot;</span>, <span class="at">overall =</span> <span class="st">&quot;overall_place&quot;</span>, <span class="at">sexpla =</span> <span class="st">&quot;sex_place&quot;</span></span>
-<span id="cb118-44"><a href="#cb118-44" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb118-45"><a href="#cb118-45" aria-hidden="true" tabindex="-1"></a>  <span class="fu">make.unique</span>(n, <span class="at">sep =</span> <span class="st">&quot;_&quot;</span>)</span>
-<span id="cb118-46"><a href="#cb118-46" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb118-47"><a href="#cb118-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-48"><a href="#cb118-48" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- Read the chosen tables -------------------------------------------------</span></span>
-<span id="cb118-49"><a href="#cb118-49" aria-hidden="true" tabindex="-1"></a>extra <span class="ot">&lt;-</span> <span class="fu">pmap_dfr</span>(chosen, \(year, table, note) {</span>
-<span id="cb118-50"><a href="#cb118-50" aria-hidden="true" tabindex="-1"></a>  f <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="st">&quot;raw_tables&quot;</span>, <span class="fu">sprintf</span>(<span class="st">&quot;%d_table%d.csv&quot;</span>, year, table))</span>
-<span id="cb118-51"><a href="#cb118-51" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(f, <span class="at">col_types =</span> <span class="fu">cols</span>(<span class="at">.default =</span> <span class="fu">col_character</span>()), <span class="at">na =</span> <span class="st">&quot;NA&quot;</span>)</span>
-<span id="cb118-52"><a href="#cb118-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(d) <span class="ot">&lt;-</span> <span class="fu">std_names</span>(<span class="fu">names</span>(d))</span>
-<span id="cb118-53"><a href="#cb118-53" aria-hidden="true" tabindex="-1"></a>  d <span class="sc">|&gt;</span></span>
-<span id="cb118-54"><a href="#cb118-54" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mutate</span>(</span>
-<span id="cb118-55"><a href="#cb118-55" aria-hidden="true" tabindex="-1"></a>      <span class="at">year =</span> <span class="fu">as.integer</span>(year),</span>
-<span id="cb118-56"><a href="#cb118-56" aria-hidden="true" tabindex="-1"></a>      <span class="at">source_url =</span> <span class="fu">paste0</span>(<span class="st">&quot;https://waikikiroughwaterswim.com/results-&quot;</span>, year, <span class="st">&quot;/&quot;</span>),</span>
-<span id="cb118-57"><a href="#cb118-57" aria-hidden="true" tabindex="-1"></a>      <span class="at">source_table =</span> <span class="fu">paste0</span>(<span class="st">&quot;table &quot;</span>, table),</span>
-<span id="cb118-58"><a href="#cb118-58" aria-hidden="true" tabindex="-1"></a>      <span class="at">.before =</span> <span class="dv">1</span></span>
-<span id="cb118-59"><a href="#cb118-59" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb118-60"><a href="#cb118-60" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb118-61"><a href="#cb118-61" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-62"><a href="#cb118-62" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- Combine with the main 1970–2002 file -----------------------------------</span></span>
-<span id="cb118-63"><a href="#cb118-63" aria-hidden="true" tabindex="-1"></a>main <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">&quot;waikiki_rws_results_1970_2015.csv&quot;</span>,</span>
-<span id="cb118-64"><a href="#cb118-64" aria-hidden="true" tabindex="-1"></a>                 <span class="at">col_types =</span> <span class="fu">cols</span>(<span class="at">.default =</span> <span class="fu">col_character</span>()), <span class="at">na =</span> <span class="st">&quot;NA&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb118-65"><a href="#cb118-65" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">year =</span> <span class="fu">as.integer</span>(year))</span>
-<span id="cb118-66"><a href="#cb118-66" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-67"><a href="#cb118-67" aria-hidden="true" tabindex="-1"></a>combined <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(main, extra) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(year)</span>
-<span id="cb118-68"><a href="#cb118-68" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-69"><a href="#cb118-69" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(combined, <span class="st">&quot;waikiki_rws_results_combined.csv&quot;</span>, <span class="at">na =</span> <span class="st">&quot;NA&quot;</span>)</span>
-<span id="cb118-70"><a href="#cb118-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb118-71"><a href="#cb118-71" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- Checks -----------------------------------------------------------------</span></span>
-<span id="cb118-72"><a href="#cb118-72" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Years present:&quot;</span>, <span class="fu">sort</span>(<span class="fu">unique</span>(combined<span class="sc">$</span>year)), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Years present: 1970 1972 1973 1974 1975 1976 1977 1978 1979 1980 1981 1982 1983 1984 1985 1986 1987 1988 1989 1990 1991 1992 1993 1994 1995 1996 1997 1998 1999 2000 2001 2002 2003 2004 2006 2007 2008 2009 2010 2011 2012 2013 2014 </code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb120"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb120-1"><a href="#cb120-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Columns:&quot;</span>, <span class="fu">names</span>(combined), <span class="at">sep =</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">  &quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Columns:
-  year
-  source_url
-  source_table
-  division_place
-  first_name
-  last_name
-  from
-  time
-  age
-  sex_place
-  overall_place
-  division
-  year_group
-  section
-  division_1
-  organization
-  age_master
-  sex
-  bib
-  city
-  state
-  country
-  place
-  name
-  pace
-  military
-  heat
-  penalty</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb122"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb122-1"><a href="#cb122-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Uses overall_place where it exists, otherwise `place`.</span></span>
-<span id="cb122-2"><a href="#cb122-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Many duplicate places in a year usually means `place` restarts within each</span></span>
-<span id="cb122-3"><a href="#cb122-3" aria-hidden="true" tabindex="-1"></a><span class="co"># sex or section, i.e. it is not overall place for that year.</span></span>
-<span id="cb122-4"><a href="#cb122-4" aria-hidden="true" tabindex="-1"></a>combined <span class="sc">|&gt;</span></span>
-<span id="cb122-5"><a href="#cb122-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(year <span class="sc">%in%</span> chosen<span class="sc">$</span>year) <span class="sc">|&gt;</span></span>
-<span id="cb122-6"><a href="#cb122-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">p =</span> <span class="fu">suppressWarnings</span>(<span class="fu">as.integer</span>(<span class="fu">coalesce</span>(overall_place, place)))) <span class="sc">|&gt;</span></span>
-<span id="cb122-7"><a href="#cb122-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(year) <span class="sc">|&gt;</span></span>
-<span id="cb122-8"><a href="#cb122-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
-<span id="cb122-9"><a href="#cb122-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">rows       =</span> <span class="fu">n</span>(),</span>
-<span id="cb122-10"><a href="#cb122-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">max_place  =</span> <span class="fu">max</span>(p, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
-<span id="cb122-11"><a href="#cb122-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">blank      =</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(p)),</span>
-<span id="cb122-12"><a href="#cb122-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">dup_places =</span> <span class="fu">sum</span>(<span class="fu">duplicated</span>(p[<span class="sc">!</span><span class="fu">is.na</span>(p)])),</span>
-<span id="cb122-13"><a href="#cb122-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">sections   =</span> <span class="fu">n_distinct</span>(section, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb122-14"><a href="#cb122-14" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb122-15"><a href="#cb122-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">print</span>(<span class="at">n =</span> <span class="cn">Inf</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 12 × 6
-    year  rows max_place blank dup_places sections
-   &lt;int&gt; &lt;int&gt;     &lt;int&gt; &lt;int&gt;      &lt;int&gt;    &lt;int&gt;
- 1  1989  1085      1085     0          0        0
- 2  2003   361       361     0          0        0
- 3  2004   879       820    67          0        0
- 4  2006   604       605     0          1        0
- 5  2007   706       706     0          0       33
- 6  2008   638        69     0        569       32
- 7  2009   802        76     0        726       33
- 8  2010   879       879     0          0        0
- 9  2011   865       865     0          0       36
-10  2012   891       891     0          0       37
-11  2013   924       923     1          0       36
-12  2014   835       835     0          0        0</code></pre>
+<pre><code>[1] 31667</code></pre>
 </div>
 </div>
 </section>
-<section id="combined-csv-save-point-1970-2014" class="level2">
-<h2 class="anchored" data-anchor-id="combined-csv-save-point-1970-2014">Combined CSV save point (1970-2014)</h2>
+<section id="model-from-claude-bayesian-hierarchical-linear-regression" class="level2">
+<h2 class="anchored" data-anchor-id="model-from-claude-bayesian-hierarchical-linear-regression">Model From Claude (Bayesian Hierarchical Linear Regression)</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb124"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb124-1"><a href="#cb124-1" aria-hidden="true" tabindex="-1"></a><span class="do">## preparing for cleaning ##</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rstanarm)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: package &#39;rstanarm&#39; was built under R version 4.5.3</code></pre>
 </div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Loading required package: Rcpp</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: package &#39;Rcpp&#39; was built under R version 4.5.3</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>This is rstanarm version 2.32.2</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>- See https://mc-stan.org/rstanarm/articles/priors for changes to default priors!</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>- Default priors may change, so it&#39;s safest to specify priors, even if equivalent to the defaults.</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>- For execution on a local, multicore CPU with excess RAM we recommend calling</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>  options(mc.cores = parallel::detectCores())</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(broom.mixed)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: package &#39;broom.mixed&#39; was built under R version 4.5.3</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidybayes)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: package &#39;tidybayes&#39; was built under R version 4.5.3</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>swim <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">&quot;waikiki_rws_results_clean.csv&quot;</span>,</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">guess_max =</span> <span class="cn">Inf</span>, <span class="at">show_col_types =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(model_ready, <span class="sc">!</span><span class="fu">is.na</span>(age_num), <span class="fu">between</span>(age_num, <span class="dv">13</span>, <span class="dv">33</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">year_num =</span> year,</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">year     =</span> <span class="fu">factor</span>(year),</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">age      =</span> age_num,</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">sex      =</span> <span class="fu">factor</span>(sex_clean),</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">time_min =</span> time_sec <span class="sc">/</span> <span class="dv">60</span></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(swim)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 10797</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(swim, year) <span class="sc">|&gt;</span> <span class="fu">print</span>(<span class="at">n =</span> <span class="cn">Inf</span>)   <span class="co"># check which years you have and how many swimmers each</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 33 × 2
+   year      n
+   &lt;fct&gt; &lt;int&gt;
+ 1 1970     13
+ 2 1972     81
+ 3 1973     86
+ 4 1974     90
+ 5 1975    114
+ 6 1976    150
+ 7 1977    200
+ 8 1978    161
+ 9 1979    362
+10 1980    438
+11 1982    579
+12 1984    660
+13 1985    582
+14 1986    615
+15 1987    624
+16 1988    498
+17 1989    556
+18 1990    541
+19 1991    467
+20 1992    470
+21 1993    348
+22 1994    329
+23 1995    346
+24 1996    283
+25 1997    349
+26 1998    256
+27 1999    235
+28 2000    247
+29 2001    286
+30 2002    280
+31 2003    151
+32 2006    174
+33 2007    226</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>swim_model_1 <span class="ot">&lt;-</span> <span class="fu">stan_glmer</span>(</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  time_min <span class="sc">~</span> age <span class="sc">+</span> sex <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">|</span> year),</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> swim, <span class="at">family =</span> gaussian,</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">chains =</span> <span class="dv">4</span>, <span class="at">iter =</span> <span class="dv">2000</span>, <span class="at">seed =</span> <span class="dv">84735</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 1).
+Chain 1: 
+Chain 1: Gradient evaluation took 0.000801 seconds
+Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 8.01 seconds.
+Chain 1: Adjust your expectations accordingly!
+Chain 1: 
+Chain 1: 
+Chain 1: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 1: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 1: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 1: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 1: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 1: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 1: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 1: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 1: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 1: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 1: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 1: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 1: 
+Chain 1:  Elapsed Time: 41.777 seconds (Warm-up)
+Chain 1:                29.858 seconds (Sampling)
+Chain 1:                71.635 seconds (Total)
+Chain 1: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 2).
+Chain 2: 
+Chain 2: Gradient evaluation took 0.000472 seconds
+Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 4.72 seconds.
+Chain 2: Adjust your expectations accordingly!
+Chain 2: 
+Chain 2: 
+Chain 2: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 2: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 2: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 2: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 2: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 2: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 2: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 2: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 2: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 2: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 2: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 2: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 2: 
+Chain 2:  Elapsed Time: 61.719 seconds (Warm-up)
+Chain 2:                24.452 seconds (Sampling)
+Chain 2:                86.171 seconds (Total)
+Chain 2: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 3).
+Chain 3: 
+Chain 3: Gradient evaluation took 0.000484 seconds
+Chain 3: 1000 transitions using 10 leapfrog steps per transition would take 4.84 seconds.
+Chain 3: Adjust your expectations accordingly!
+Chain 3: 
+Chain 3: 
+Chain 3: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 3: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 3: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 3: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 3: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 3: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 3: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 3: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 3: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 3: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 3: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 3: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 3: 
+Chain 3:  Elapsed Time: 50.86 seconds (Warm-up)
+Chain 3:                23.736 seconds (Sampling)
+Chain 3:                74.596 seconds (Total)
+Chain 3: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 4).
+Chain 4: 
+Chain 4: Gradient evaluation took 0.000437 seconds
+Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 4.37 seconds.
+Chain 4: Adjust your expectations accordingly!
+Chain 4: 
+Chain 4: 
+Chain 4: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 4: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 4: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 4: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 4: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 4: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 4: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 4: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 4: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 4: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 4: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 4: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 4: 
+Chain 4:  Elapsed Time: 43.04 seconds (Warm-up)
+Chain 4:                25.177 seconds (Sampling)
+Chain 4:                68.217 seconds (Total)
+Chain 4: </code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Bulk Effective Samples Size (ESS) is too low, indicating posterior means and medians may be unreliable.
+Running the chains for more iterations may help. See
+https://mc-stan.org/misc/warnings.html#bulk-ess</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Tail Effective Samples Size (ESS) is too low, indicating posterior variances and tail quantiles may be unreliable.
+Running the chains for more iterations may help. See
+https://mc-stan.org/misc/warnings.html#tail-ess</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">prior_summary</span>(swim_model_1)   <span class="co"># the default priors it used</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Priors for model &#39;swim_model_1&#39; 
+------
+Intercept (after predictors centered)
+  Specified prior:
+    ~ normal(location = 87, scale = 2.5)
+  Adjusted prior:
+    ~ normal(location = 87, scale = 74)
+
+Coefficients
+  Specified prior:
+    ~ normal(location = [0,0], scale = [2.5,2.5])
+  Adjusted prior:
+    ~ normal(location = [0,0], scale = [ 12.06,151.46])
+
+Auxiliary (sigma)
+  Specified prior:
+    ~ exponential(rate = 1)
+  Adjusted prior:
+    ~ exponential(rate = 0.034)
+
+Covariance
+ ~ decov(reg. = 1, conc. = 1, shape = 1, scale = 1)
+------
+See help(&#39;prior_summary.stanreg&#39;) for more details</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tidy</span>(swim_model_1, <span class="at">effects =</span> <span class="st">&quot;fixed&quot;</span>, <span class="at">conf.int =</span> <span class="cn">TRUE</span>, <span class="at">conf.level =</span> <span class="fl">0.80</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 5
+  term        estimate std.error conf.low conf.high
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+1 (Intercept)   64.9      2.81     61.0       68.4 
+2 age            0.999    0.0409    0.948      1.05
+3 sexM          -6.91     0.479    -7.54      -6.27</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pp_check</span>(swim_model_1)        <span class="co"># does the model&#39;s simulated data look like the real data?</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img role="img" src="data:image/png;base64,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" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="inferring-swimmer-ids-based-on-repeated-firstlast-names-and-age-year-of-race-minus-the-reported-age" class="level2">
+<h2 class="anchored" data-anchor-id="inferring-swimmer-ids-based-on-repeated-firstlast-names-and-age-year-of-race-minus-the-reported-age">Inferring Swimmer IDs based on repeated First/Last Names and Age (Year of race minus the reported age)</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 1. Name key and implied birth year (ages 13-33, exact ages only) ----</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a>swim_ids <span class="ot">&lt;-</span> model_data <span class="sc">|&gt;</span></span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(age_num), <span class="fu">between</span>(age_num, <span class="dv">13</span>, <span class="dv">33</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">name_key  =</span> <span class="fu">coalesce</span>(<span class="fu">na_if</span>(<span class="fu">str_squish</span>(name), <span class="st">&quot;&quot;</span>),</span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a>                         <span class="fu">str_c</span>(first_name, last_name, <span class="at">sep =</span> <span class="st">&quot; &quot;</span>)),</span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">name_key  =</span> <span class="fu">str_squish</span>(<span class="fu">str_replace_all</span>(<span class="fu">str_to_upper</span>(name_key), <span class="st">&quot;[^A-Z ]&quot;</span>, <span class="st">&quot;&quot;</span>)),</span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">birth_est =</span> year <span class="sc">-</span> age_num</span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(name_key), <span class="sc">!</span><span class="fu">str_detect</span>(name_key, <span class="st">&quot;UNKNOWN&quot;</span>),</span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a>         <span class="fu">str_count</span>(name_key, <span class="st">&quot;</span><span class="sc">\\</span><span class="st">S+&quot;</span>) <span class="sc">&gt;=</span> <span class="dv">2</span>)        <span class="co"># need first + last name</span></span>
+<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-13"><a href="#cb52-13" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 2. Drop names that appear twice in one year (can&#39;t tell the people apart) ----</span></span>
+<span id="cb52-14"><a href="#cb52-14" aria-hidden="true" tabindex="-1"></a>swim_ids <span class="ot">&lt;-</span> swim_ids <span class="sc">|&gt;</span></span>
+<span id="cb52-15"><a href="#cb52-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(name_key, year) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">dup_name_year =</span> <span class="fu">n</span>() <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="sc">|&gt;</span></span>
+<span id="cb52-16"><a href="#cb52-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(name_key)       <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">ambiguous =</span> <span class="fu">any</span>(dup_name_year)) <span class="sc">|&gt;</span></span>
+<span id="cb52-17"><a href="#cb52-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb52-18"><a href="#cb52-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span>ambiguous)</span>
+<span id="cb52-19"><a href="#cb52-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-20"><a href="#cb52-20" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 3. Same name + birth years within 1 of each other = same swimmer ----</span></span>
+<span id="cb52-21"><a href="#cb52-21" aria-hidden="true" tabindex="-1"></a>assign_cluster <span class="ot">&lt;-</span> <span class="cf">function</span>(b) {</span>
+<span id="cb52-22"><a href="#cb52-22" aria-hidden="true" tabindex="-1"></a>  cl <span class="ot">&lt;-</span> <span class="fu">integer</span>(<span class="fu">length</span>(b)); k <span class="ot">&lt;-</span> <span class="dv">1</span>L; start <span class="ot">&lt;-</span> b[<span class="dv">1</span>]</span>
+<span id="cb52-23"><a href="#cb52-23" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(b)) {</span>
+<span id="cb52-24"><a href="#cb52-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (b[i] <span class="sc">-</span> start <span class="sc">&gt;</span> <span class="dv">1</span>) { k <span class="ot">&lt;-</span> k <span class="sc">+</span> <span class="dv">1</span>L; start <span class="ot">&lt;-</span> b[i] }</span>
+<span id="cb52-25"><a href="#cb52-25" aria-hidden="true" tabindex="-1"></a>    cl[i] <span class="ot">&lt;-</span> k</span>
+<span id="cb52-26"><a href="#cb52-26" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb52-27"><a href="#cb52-27" aria-hidden="true" tabindex="-1"></a>  cl</span>
+<span id="cb52-28"><a href="#cb52-28" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb52-29"><a href="#cb52-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-30"><a href="#cb52-30" aria-hidden="true" tabindex="-1"></a>swim_ids <span class="ot">&lt;-</span> swim_ids <span class="sc">|&gt;</span></span>
+<span id="cb52-31"><a href="#cb52-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(name_key, birth_est, year) <span class="sc">|&gt;</span></span>
+<span id="cb52-32"><a href="#cb52-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(name_key) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">cluster =</span> <span class="fu">assign_cluster</span>(birth_est)) <span class="sc">|&gt;</span></span>
+<span id="cb52-33"><a href="#cb52-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(name_key, cluster) <span class="sc">|&gt;</span></span>
+<span id="cb52-34"><a href="#cb52-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">swimmer_id =</span> <span class="fu">cur_group_id</span>(), <span class="at">n_races =</span> <span class="fu">n</span>()) <span class="sc">|&gt;</span></span>
+<span id="cb52-35"><a href="#cb52-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>()</span>
+<span id="cb52-36"><a href="#cb52-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-37"><a href="#cb52-37" aria-hidden="true" tabindex="-1"></a><span class="co"># ---- 4. Checks ----</span></span>
+<span id="cb52-38"><a href="#cb52-38" aria-hidden="true" tabindex="-1"></a>swim_ids <span class="sc">|&gt;</span> <span class="fu">distinct</span>(swimmer_id, n_races) <span class="sc">|&gt;</span> <span class="fu">count</span>(n_races)   <span class="co"># how many swimmers appear 1, 2, 3+ times</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 13 × 2
+   n_races     n
+     &lt;int&gt; &lt;int&gt;
+ 1       1  5087
+ 2       2  1155
+ 3       3   469
+ 4       4   202
+ 5       5    92
+ 6       6    36
+ 7       7    32
+ 8       8     7
+ 9       9    11
+10      10     7
+11      11     1
+12      12     1
+13      14     1</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>swim_ids <span class="sc">|&gt;</span> <span class="fu">filter</span>(year <span class="sc">==</span> <span class="dv">2007</span>) <span class="sc">|&gt;</span> <span class="fu">select</span>(name_key) <span class="sc">|&gt;</span> <span class="fu">head</span>()  <span class="co"># should read &quot;FIRST LAST&quot; like other years</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 1
+  name_key         
+  &lt;chr&gt;            
+1 ABLLA YOUNIS     
+2 ALEX NAKAMOTO    
+3 ALEXANDER BECKER 
+4 ALEXZANDREA DALEY
+5 ALLEN GARDNER    
+6 ALLYSON ONTAI    </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>swim_ids <span class="sc">|&gt;</span> <span class="fu">filter</span>(n_races <span class="sc">&gt;=</span> <span class="dv">4</span>) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(swimmer_id, year) <span class="sc">|&gt;</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(swimmer_id, name_key, year, age_num, time_sec) <span class="sc">|&gt;</span> <span class="fu">head</span>(<span class="dv">30</span>)  <span class="co"># do these look like one person&#39;s career?</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 30 × 5
+   swimmer_id name_key        year age_num time_sec
+        &lt;int&gt; &lt;chr&gt;          &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;
+ 1         12 ACHILLES GACIS  1979      19     5754
+ 2         12 ACHILLES GACIS  1982      22     5498
+ 3         12 ACHILLES GACIS  1990      30     7722
+ 4         12 ACHILLES GACIS  1992      32    10238
+ 5         70 ALAN NITTA      1984      29     3738
+ 6         70 ALAN NITTA      1985      30     6207
+ 7         70 ALAN NITTA      1986      31     5647
+ 8         70 ALAN NITTA      1987      32     4607
+ 9         75 ALAN VOISARD    1989      29     3213
+10         75 ALAN VOISARD    1990      30     3178
+# ℹ 20 more rows</code></pre>
+</div>
+</div>
+</section>
+<section id="branching-a-smaller-data-set-based-on-desired-analysis-goals" class="level2">
+<h2 class="anchored" data-anchor-id="branching-a-smaller-data-set-based-on-desired-analysis-goals">Branching a Smaller Data Set based on desired analysis goals:</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="do">### Number of races they had to compete in to be included _&gt; n_races = (x) </span><span class="al">###</span></span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a>swim_model_data <span class="ot">&lt;-</span> swim_ids <span class="sc">|&gt;</span></span>
+<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_races <span class="sc">&gt;=</span> <span class="dv">4</span>) <span class="sc">|&gt;</span> </span>
+<span id="cb58-5"><a href="#cb58-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb58-6"><a href="#cb58-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">swimmer_id =</span> <span class="fu">factor</span>(swimmer_id),</span>
+<span id="cb58-7"><a href="#cb58-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">year_num   =</span> year,</span>
+<span id="cb58-8"><a href="#cb58-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">year       =</span> <span class="fu">factor</span>(year),</span>
+<span id="cb58-9"><a href="#cb58-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">age        =</span> age_num,</span>
+<span id="cb58-10"><a href="#cb58-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">sex        =</span> <span class="fu">factor</span>(sex_clean),</span>
+<span id="cb58-11"><a href="#cb58-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">log_time   =</span> <span class="fu">log</span>(time_sec <span class="sc">/</span> <span class="dv">60</span>)</span>
+<span id="cb58-12"><a href="#cb58-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb58-13"><a href="#cb58-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb58-14"><a href="#cb58-14" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(swim_model_data)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1970</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">n_distinct</span>(swim_model_data<span class="sc">$</span>swimmer_id)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 390</code></pre>
+</div>
+</div>
+</section>
+<section id="running-a-model-similar-to-class" class="level2">
+<h2 class="anchored" data-anchor-id="running-a-model-similar-to-class">Running a model similar to class:</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>swim_model_a <span class="ot">&lt;-</span> <span class="fu">stan_glmer</span>(log_time <span class="sc">~</span> age <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">|</span> swimmer_id),</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>                           <span class="at">data =</span> swim_model_data, <span class="at">family =</span> gaussian,</span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>                           <span class="at">chains =</span> <span class="dv">4</span>, <span class="at">iter =</span> <span class="dv">2000</span>, <span class="at">seed =</span> <span class="dv">84735</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 1).
+Chain 1: 
+Chain 1: Gradient evaluation took 0.000138 seconds
+Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 1.38 seconds.
+Chain 1: Adjust your expectations accordingly!
+Chain 1: 
+Chain 1: 
+Chain 1: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 1: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 1: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 1: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 1: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 1: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 1: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 1: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 1: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 1: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 1: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 1: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 1: 
+Chain 1:  Elapsed Time: 6.593 seconds (Warm-up)
+Chain 1:                3.142 seconds (Sampling)
+Chain 1:                9.735 seconds (Total)
+Chain 1: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 2).
+Chain 2: 
+Chain 2: Gradient evaluation took 0.000102 seconds
+Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 1.02 seconds.
+Chain 2: Adjust your expectations accordingly!
+Chain 2: 
+Chain 2: 
+Chain 2: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 2: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 2: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 2: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 2: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 2: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 2: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 2: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 2: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 2: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 2: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 2: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 2: 
+Chain 2:  Elapsed Time: 7.037 seconds (Warm-up)
+Chain 2:                3.153 seconds (Sampling)
+Chain 2:                10.19 seconds (Total)
+Chain 2: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 3).
+Chain 3: 
+Chain 3: Gradient evaluation took 9.7e-05 seconds
+Chain 3: 1000 transitions using 10 leapfrog steps per transition would take 0.97 seconds.
+Chain 3: Adjust your expectations accordingly!
+Chain 3: 
+Chain 3: 
+Chain 3: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 3: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 3: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 3: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 3: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 3: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 3: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 3: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 3: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 3: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 3: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 3: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 3: 
+Chain 3:  Elapsed Time: 7.573 seconds (Warm-up)
+Chain 3:                3.237 seconds (Sampling)
+Chain 3:                10.81 seconds (Total)
+Chain 3: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 4).
+Chain 4: 
+Chain 4: Gradient evaluation took 0.000179 seconds
+Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 1.79 seconds.
+Chain 4: Adjust your expectations accordingly!
+Chain 4: 
+Chain 4: 
+Chain 4: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 4: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 4: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 4: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 4: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 4: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 4: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 4: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 4: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 4: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 4: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 4: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 4: 
+Chain 4:  Elapsed Time: 5.779 seconds (Warm-up)
+Chain 4:                3.23 seconds (Sampling)
+Chain 4:                9.009 seconds (Total)
+Chain 4: </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>swim_model_b <span class="ot">&lt;-</span> <span class="fu">stan_glmer</span>(log_time <span class="sc">~</span> age <span class="sc">+</span> sex <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">|</span> swimmer_id) <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">|</span> year),</span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>                           <span class="at">data =</span> swim_model_data, <span class="at">family =</span> gaussian,</span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>                           <span class="at">chains =</span> <span class="dv">4</span>, <span class="at">iter =</span> <span class="dv">2000</span>, <span class="at">seed =</span> <span class="dv">84735</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 1).
+Chain 1: 
+Chain 1: Gradient evaluation took 0.000174 seconds
+Chain 1: 1000 transitions using 10 leapfrog steps per transition would take 1.74 seconds.
+Chain 1: Adjust your expectations accordingly!
+Chain 1: 
+Chain 1: 
+Chain 1: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 1: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 1: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 1: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 1: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 1: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 1: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 1: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 1: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 1: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 1: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 1: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 1: 
+Chain 1:  Elapsed Time: 15.759 seconds (Warm-up)
+Chain 1:                7.962 seconds (Sampling)
+Chain 1:                23.721 seconds (Total)
+Chain 1: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 2).
+Chain 2: 
+Chain 2: Gradient evaluation took 0.000157 seconds
+Chain 2: 1000 transitions using 10 leapfrog steps per transition would take 1.57 seconds.
+Chain 2: Adjust your expectations accordingly!
+Chain 2: 
+Chain 2: 
+Chain 2: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 2: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 2: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 2: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 2: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 2: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 2: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 2: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 2: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 2: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 2: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 2: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 2: 
+Chain 2:  Elapsed Time: 14.874 seconds (Warm-up)
+Chain 2:                7.964 seconds (Sampling)
+Chain 2:                22.838 seconds (Total)
+Chain 2: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 3).
+Chain 3: 
+Chain 3: Gradient evaluation took 0.000131 seconds
+Chain 3: 1000 transitions using 10 leapfrog steps per transition would take 1.31 seconds.
+Chain 3: Adjust your expectations accordingly!
+Chain 3: 
+Chain 3: 
+Chain 3: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 3: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 3: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 3: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 3: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 3: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 3: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 3: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 3: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 3: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 3: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 3: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 3: 
+Chain 3:  Elapsed Time: 13.464 seconds (Warm-up)
+Chain 3:                7.832 seconds (Sampling)
+Chain 3:                21.296 seconds (Total)
+Chain 3: 
+
+SAMPLING FOR MODEL &#39;continuous&#39; NOW (CHAIN 4).
+Chain 4: 
+Chain 4: Gradient evaluation took 0.000131 seconds
+Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 1.31 seconds.
+Chain 4: Adjust your expectations accordingly!
+Chain 4: 
+Chain 4: 
+Chain 4: Iteration:    1 / 2000 [  0%]  (Warmup)
+Chain 4: Iteration:  200 / 2000 [ 10%]  (Warmup)
+Chain 4: Iteration:  400 / 2000 [ 20%]  (Warmup)
+Chain 4: Iteration:  600 / 2000 [ 30%]  (Warmup)
+Chain 4: Iteration:  800 / 2000 [ 40%]  (Warmup)
+Chain 4: Iteration: 1000 / 2000 [ 50%]  (Warmup)
+Chain 4: Iteration: 1001 / 2000 [ 50%]  (Sampling)
+Chain 4: Iteration: 1200 / 2000 [ 60%]  (Sampling)
+Chain 4: Iteration: 1400 / 2000 [ 70%]  (Sampling)
+Chain 4: Iteration: 1600 / 2000 [ 80%]  (Sampling)
+Chain 4: Iteration: 1800 / 2000 [ 90%]  (Sampling)
+Chain 4: Iteration: 2000 / 2000 [100%]  (Sampling)
+Chain 4: 
+Chain 4:  Elapsed Time: 13 seconds (Warm-up)
+Chain 4:                7.715 seconds (Sampling)
+Chain 4:                20.715 seconds (Total)
+Chain 4: </code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Bulk Effective Samples Size (ESS) is too low, indicating posterior means and medians may be unreliable.
+Running the chains for more iterations may help. See
+https://mc-stan.org/misc/warnings.html#bulk-ess</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Tail Effective Samples Size (ESS) is too low, indicating posterior variances and tail quantiles may be unreliable.
+Running the chains for more iterations may help. See
+https://mc-stan.org/misc/warnings.html#tail-ess</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="do">## Summary</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a>tidy_summary_1 <span class="ot">&lt;-</span> <span class="fu">tidy</span>(swim_model_a, <span class="at">effects =</span> <span class="st">&quot;fixed&quot;</span>,</span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>                       <span class="at">conf.int =</span> <span class="cn">TRUE</span>, <span class="at">conf.level =</span> <span class="fl">0.80</span>)</span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a>tidy_summary_1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 5
+  term        estimate std.error conf.low conf.high
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+1 (Intercept)  4.19      0.0359   4.14      4.23   
+2 age          0.00580   0.00135  0.00410   0.00751</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="do">## Summary for model_b</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>tidy_summary_2 <span class="ot">&lt;-</span> <span class="fu">tidy</span>(swim_model_b, <span class="at">effects =</span> <span class="st">&quot;fixed&quot;</span>,</span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a>                       <span class="at">conf.int =</span> <span class="cn">TRUE</span>, <span class="at">conf.level =</span> <span class="fl">0.80</span>)</span>
+<span id="cb70-5"><a href="#cb70-5" aria-hidden="true" tabindex="-1"></a>tidy_summary_2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 3 × 5
+  term        estimate std.error conf.low conf.high
+  &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+1 (Intercept)  4.19      0.0410   4.13      4.24   
+2 age          0.00759   0.00122  0.00590   0.00918
+3 sexM        -0.0813    0.0235  -0.112    -0.0500 </code></pre>
+</div>
+</div>
+</section>
+<section id="challenges-faced" class="level2">
+<h2 class="anchored" data-anchor-id="challenges-faced">Challenges Faced:</h2>
+<p>Sometimes the ages of swimmers were not provided and sometimes they were; trying to minimize imputation while maintaining accuracy for analysis was difficult to clean for.</p>
+<p>Lots of Liberties had to be taken with the data; identifying specific age range; imputing swimmer_ID</p>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion:</h2>
+<p>Off of these results its hard to say that there is any significant relationship but I think more time playing with the model COULD lead to more significant results.</p>
+</section>
+<section id="next-steps" class="level2">
+<h2 class="anchored" data-anchor-id="next-steps">Next Steps:</h2>
+<p>The model shown today only has the data that survived our cleaning code that has been pulled from 1970 to 2014. For the future phases of this project I would like to implement the more recent years by reading them in using small functions created in Rstudio. From there I would have to re-clean the data set and perform another Bayesian Hierarchical analysis to see if the new data from recent rough water swims have changed my data at all.</p>
 </section>
 
 </main>
