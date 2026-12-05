@@ -12,8 +12,9 @@
 #   age_num                      exact age, only where the page gave a plain number
 #   age_lo, age_hi, age_source   age-group bounds parsed from the division (or section) label
 #   sex_clean, sex_source        M / F from the sex column, else division label, else section label
+#   fin_swim, elite_or_open      from the division label (FIN / ELITE / OPEN)
 #   dup_in_year                  TRUE for repeat listings of the same swimmer (same year, name, time, age)
-#   model_ready
+#   model_ready                  also excludes fin_swim rows
 
 library(dplyr)
 library(readr)
@@ -23,7 +24,7 @@ library(tibble)
 d <- read_csv("waikiki_rws_results_combined.csv",
               col_types = cols(.default = col_character()), na = "NA")
 
-for (col in c("time", "age", "sex", "division", "section",
+for (col in c("time", "age", "sex", "division", "section", "place",
               "name", "first_name", "last_name")) {
   if (!col %in% names(d)) d[[col]] <- NA_character_
 }
@@ -46,7 +47,11 @@ time_sec <- case_when(
   is.na(c3) & a >= 30                         ~ a * 60 + b,
   TRUE                                        ~ NA_real_
 )
+# A header row repeated inside a table (e.g. 2013: place = "Place", time = "Time")
+# is not a swimmer; it is flagged so it can never be model-ready.
+is_header <- coalesce(str_to_lower(str_squish(d$place)) == "place", FALSE)
 time_flag <- case_when(
+  is_header                                   ~ "header_row",
   is.na(t_chr) | t_chr == ""                  ~ "missing",
   is.na(time_sec)                             ~ "unparsed",
   time_sec < 1800 | time_sec > 14400          ~ "out_of_range",   # under 30 min or over 4 h
@@ -79,8 +84,8 @@ sex_from_label <- function(x) {
   case_when(
     str_detect(x, "^(FEMALE|WOMEN|WOMAN)\\b")  ~ "F",
     str_detect(x, "^(MALE|MEN|MAN)\\b")        ~ "M",
-    str_detect(x, "^F(ELITE|[0-9*])")          ~ "F",
-    str_detect(x, "^M(ELITE|[0-9*])")          ~ "M",
+    str_detect(x, "^F\\s*(ELITE|[0-9*])")      ~ "F",   # \\s* covers 1991's "F 30-34"
+    str_detect(x, "^M\\s*(ELITE|[0-9*])")      ~ "M",
     TRUE                                       ~ NA_character_
   )
 }
@@ -95,6 +100,13 @@ sex_source <- case_when(!is.na(s_col) ~ "sex column",
                         !is.na(s_sec) ~ "section",
                         TRUE ~ NA_character_)
 
+# ---- Division flags (from the page's own division label) ---------------------
+# fin_swim: divisions like "F-Fin" / "M-FIN" (2011-2012), a separate category.
+# elite_or_open: ELITE / OPEN divisions, which carry no age band.
+div_up        <- str_to_upper(str_squish(coalesce(d$division, "")))
+fin_swim      <- str_detect(div_up, "(^|[^A-Z])FIN($|[^A-Z])")
+elite_or_open <- str_detect(div_up, "ELITE|OPEN")
+
 # ---- Assemble, flag duplicates, mark model-ready rows -------------------------
 name_key <- str_to_upper(str_squish(
   coalesce(na_if(str_squish(d$name), ""),
@@ -106,6 +118,7 @@ d <- d |>
     time_sec = time_sec, time_flag = time_flag,
     age_num = age_num, age_lo = age_lo, age_hi = age_hi, age_source = age_source,
     sex_clean = sex_clean, sex_source = sex_source,
+    fin_swim = fin_swim, elite_or_open = elite_or_open,
     .k    = if_else(!is.na(name_key) & name_key != "",
                     paste(year, name_key, time_sec, age_num), NA_character_),
     .info = (!is.na(age_num)) + (!is.na(age_lo)) + (!is.na(sex_clean))
@@ -115,10 +128,10 @@ d <- d |>
   mutate(dup_in_year = !is.na(.k) & row_number(desc(.info)) > 1) |>
   ungroup() |>
   mutate(model_ready = time_flag == "ok" & !is.na(sex_clean) &
-           (!is.na(age_num) | !is.na(age_lo)) & !dup_in_year) |>
+           (!is.na(age_num) | !is.na(age_lo)) & !dup_in_year & !fin_swim) |>
   select(-.k, -.info) |>
   relocate(year, time_sec, time_flag, age_num, age_lo, age_hi, age_source,
-           sex_clean, sex_source, dup_in_year, model_ready)
+           sex_clean, sex_source, fin_swim, elite_or_open, dup_in_year, model_ready)
 
 write_csv(d, "waikiki_rws_results_clean.csv", na = "NA")
 
@@ -132,11 +145,12 @@ d |>
             exact_age   = sum(!is.na(age_num)),
             age_group   = sum(!is.na(age_lo)),
             sex_known   = sum(!is.na(sex_clean)),
+            fin         = sum(fin_swim),
             dups        = sum(dup_in_year)) |>
   print(n = Inf)
 
-# 2. Time parsing: any times that did not parse?
-d |> filter(time_flag != "ok") |> count(time_flag) |> print()
+# 2. Time problems by year (the values stay as text in `time`; none are guessed)
+d |> filter(time_flag != "ok") |> count(year, time_flag) |> print(n = Inf)
 
 # 3. Fastest parsed time per year vs. known winners' times (in seconds):
 #    1970 = 3323, 1972 = 2629, 1987 = 3073, 1988 = 2732, 1989 = 3013, 1990 = 3016
@@ -146,24 +160,5 @@ d |>
   summarise(fastest_sec = min(time_sec)) |>
   print()
 
-# 1991 rows with no sex: what do the sex/division columns hold?
-d |> filter(year == 1991, is.na(sex_clean)) |> count(sex, division, section, sort = TRUE) |> print(n = 15)
-
-# what the unusable times look like
-d |> filter(time_flag != "ok") |> count(year, time_flag, time, sort = TRUE) |> print(n = 30)
-
-# divisions with no age group in 2011-2012
-d |> filter(year %in% 2011:2012, is.na(age_lo)) |> count(year, division, sort = TRUE) |> print(n = 20)
-
-d |> filter(year == 2009, time_flag != "ok") |>
-  select(place, name, section, division, time) |> print(n = 20)
-
-d |> filter(year == 2009) |>
-  mutate(block = with(rle(section), rep(seq_along(lengths), lengths))) |>
-  group_by(block, section) |>
-  summarise(n = n(), median_min = round(median(time_sec, na.rm = TRUE) / 60, 1), .groups = "drop") |>
-  print(n = Inf)
-
-d |> filter(year %in% 2013:2014, time_flag != "ok") |>
-  select(year, place, first_name, last_name, section, division, time) |>
-  print(n = 15)
+model_data <- readr::read_csv("waikiki_rws_results_clean.csv") |>
+  dplyr::filter(model_ready)
