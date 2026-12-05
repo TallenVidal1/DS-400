@@ -154,3 +154,16 @@ d |> filter(time_flag != "ok") |> count(year, time_flag, time, sort = TRUE) |> p
 
 # divisions with no age group in 2011-2012
 d |> filter(year %in% 2011:2012, is.na(age_lo)) |> count(year, division, sort = TRUE) |> print(n = 20)
+
+d |> filter(year == 2009, time_flag != "ok") |>
+  select(place, name, section, division, time) |> print(n = 20)
+
+d |> filter(year == 2009) |>
+  mutate(block = with(rle(section), rep(seq_along(lengths), lengths))) |>
+  group_by(block, section) |>
+  summarise(n = n(), median_min = round(median(time_sec, na.rm = TRUE) / 60, 1), .groups = "drop") |>
+  print(n = Inf)
+
+d |> filter(year %in% 2013:2014, time_flag != "ok") |>
+  select(year, place, first_name, last_name, section, division, time) |>
+  print(n = 15)

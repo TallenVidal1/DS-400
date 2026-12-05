@@ -455,6 +455,12 @@ combined |>
 
 ```
 
+## Challenges Faced:
+
+Sometimes the ages of swimmers were not provided and sometimes they were; trying to minimize imputation while maintaining accuracy for analysis was difficult to clean for
+
+2009 Specifically seemed to hold data from a shorter race separate from the Waikiki Rough Water
+
 ## Conclusion
 
 ## Next Steps:
