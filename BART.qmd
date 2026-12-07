@@ -33,7 +33,7 @@ synthetic_hims_data <- read_csv(here("data/synthetic_hmis.csv"))
 **Identifiers and outcome**
 
 | Column | Meaning |
-|----|----|
+|------------------------------------|------------------------------------|
 | `id` | Household ID. Rows are shuffled, so the order means nothing. |
 | `service` | The service the household actually received: ES, TH, RRH or Prev. |
 | `reentry` | The outcome. 1 means the household needed homeless services again within 2 years, and 0 means it didn’t. |
@@ -42,14 +42,14 @@ synthetic_hims_data <- read_csv(here("data/synthetic_hmis.csv"))
 **Derived groups from the paper’s hypotheses**
 
 | Column | Meaning |
-|----|----|
+|------------------------------------|------------------------------------|
 | `family` | 1 if the household has at least one child. |
 | `comorbid` | 1 if the head of household has at least 2 of: a disability (`disabling` or `phys_disab`), an alcohol problem, or a drug problem. |
 
 **Household composition**
 
 | Column | Meaning |
-|----|----|
+|------------------------------------|------------------------------------|
 | `members` | Total household size: 1 + spouse + children + unrelated adults and children. |
 | `spouse` | 1 if a spouse is present. |
 | `children` | Number of children. |
@@ -88,7 +88,7 @@ synthetic_hims_data <- read_csv(here("data/synthetic_hmis.csv"))
 **Situation at entry (text categories)**
 
 | Column | Meaning |
-|----|----|
+|------------------------------------|------------------------------------|
 | `housing_status` | `homeless`, `imminent_risk` (about to lose housing), `at_risk`, `stably_housed` or `other`. |
 | `prior_residence` | Where the household came from: `emergency_shelter`, `transitional`, `substance_tx`, `hospital`, `family_home`, `friend_home`, `not_habitation` (a place not meant for habitation), `rental_subsidy`, `rental_nosubsidy`, `owned` or `other`. |
 
@@ -813,17 +813,33 @@ shinyApp(ui, server)
 
 **1**. Click "Reset to defaults", then click "Single adult, health + substance". Which service does the app recommend, what is its predicted reentry, and how clear is it which service is most appropriate?
 
+The recommended service is "Transitional Housing" the predicted reentry is 67.2% which is the lowest comapred to Rapid Re-Housing (71.8%) and Emergency Shelter (77.3%). The signal is very clear because Transitional Housing had the lowest predicted reentry in 81% of 1,000 posterior draws.
+
 **2.** Now click **"Family, not eligible"**. Is the recommended service the same as in Question 1? Name two household characteristics that differ between the two presets and that might explain the change.
+
+The recommended service is different from Question 1; the best service is now identified to be Rapid Re-Housing at 43.4% predicted reentry rate. Two variables that liklely had an effect on the recommended services is the health variables changing (question 1 had multiple boxes checked in the health and risk section while question 2 has no checked boxes) and the fact that the family is a family of 3 with only one source of income (question 1 was a case analysis of a single middle aged male with no identified financial dependents.
 
 **3.** Click **"Family at risk (eligible)"**. Which service is recommended? Why is Homelessness Prevention shown for this household but not for the first two?
 
-**4.** Start from the "Single adult, health + substance" preset and change **one** thing (for example, turn off the drug abuse checkbox or raise income). Report what changed in the recommendation, the predicted reentry, and the "chance it is best."
+Homelessness Prevention is recommended because this preset case study is the only one of the 3 that are eligible for the Homeless Prevention program. Prevention is an option because the at risk family is not yet homeless which puts them in a better position to make socioeconomic adjustments to decrease their chances of ever hitting the streets. The other two case studies by comparison are already homelesss meaning they need more assisstance to get off the streets and to rebuild their lifestyle foundation.
+
+**4.** Start from the "Single adult, health + substance" preset and change **one** thing (for example, turn off the drug abuse check box or raise income). Report what changed in the recommendation, the predicted reentry, and the "chance it is best."
+
+I checked the box for alcohol abuse problem and the predicted reentry percentage went up by 1.5% on Transitional Housing; however the best option was still Transitional Housing, it seems the main change was increasing the overall likelihood of reentry by a small percentage. On the "which is best" tab there is an interesting change. Transitional Housing goes up from 81% of the posterior draws to 84% and the percentage of posterior draws that the Rapid Re-Housing service was the lowest actually decreased by 3%. This means that if there is more health and risk problems it increasing the best choice service being Transitional Housing by a noticeable amount.
 
 **5.** In the "Predicted reentry" table, pick one service and interpret its 95% interval in a sentence a program director would understand.
 
+For the best service of our first preset, Transitional Housing, our 95% Credible interval tells us that there is a 95% chance that the true reentry percentage lies between 55.4% and 80.4% based on our Bayesian Additive Regressive Tree model.
+
 **6.** Reset to default. Look at the density plot on the "Predicted reentry" tab. What does it mean when two curves overlap a lot?
 
+When two curves overlap a lot it simply means that the true reentry percentage of both curves can be found in similar ranges. For the default example; both RRH and TH have predicted reentry percentages that are between 30%-40%. So when we visualize this conclusion and show our models calculated range of percentages; the curves will be shown to overlap because the ranges are very similar since the values themselves are only 2.1% away from each other.
+
 **7.** Explain the difference between "Predicted reentry" and "Chance it is best."
+
+Predicted reentry percentage is the predicted probability that if a certain demographic receives this specific service, they have that predicted reentry probability of reentering homelessness service within 2 years of receiving service. To be more succinct, the predicted reentry probability is the probability that this demographic/case study will need additional service and assistance within 2 years of receving their last service. This means the lower the percentage, the better.
+
+Chance it is best is a probability that the identified service will provide the lowest preidcted reentry percentage. After running 1,000 posterior draws; the BART has assessed that of those 1,000 draws, one service showed the lowest predicted reentry percentage more often than the other services. For example; if RRH has the highest chance of being best (at 71%), it means that out 1,000 posterior draws, RRH showed the lowest predicted reentry percentage 71% of the time. Other services would then take up the remaining values to add up to 100%, so TH would take up 27% and Emergency Shelter would only have a 1% probability that is presents the lowest predicted reentry percentage.
 
 8.Click "Single adult, health + substance." The app recommends Transitional Housing and shows a Cost note.
 
