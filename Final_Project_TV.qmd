@@ -44,7 +44,7 @@ I would like to find out the relationship between age and finish time for the ag
 
 ## Reading in Combined CSV save point (1970-2014)
 
-```{r, results='hide'}
+```{r, message=FALSE, warning=FALSE}
 ## preparing for cleaning ##
 library(tidyverse)
 
@@ -58,7 +58,7 @@ nrow(model_data)   #sample size
 
 ## Model From Claude (Bayesian Hierarchical Linear Regression)
 
-```{r, results='hide'}
+```{r, message=FALSE, warning=FALSE}
 library(tidyverse)
 library(rstanarm)
 library(broom.mixed)
@@ -79,7 +79,7 @@ nrow(swim)
 count(swim, year) |> print(n = Inf)   # check which years you have and how many swimmers each
 ```
 
-```{r,results='hide'}
+```{r}
 swim_model_1 <- stan_glmer(
   time_min ~ age + sex + (1 | year),
   data = swim, family = gaussian,
@@ -92,7 +92,7 @@ pp_check(swim_model_1)        # does the model's simulated data look like the re
 
 ## Inferring Swimmer IDs based on repeated First/Last Names and Age (Year of race minus the reported age)
 
-```{r, results='hide'}
+```{r, message=FALSE, warning=FALSE}
 # ---- 1. Name key and implied birth year (ages 13-33, exact ages only) ----
 swim_ids <- model_data |>
   filter(!is.na(age_num), between(age_num, 13, 33)) |>
@@ -138,7 +138,7 @@ swim_ids |> filter(n_races >= 4) |> arrange(swimmer_id, year) |>
 
 ## Branching a Smaller Data Set based on desired analysis goals:
 
-```{r, results='hide'}
+```{r}
 ### Number of races they had to compete in to be included _> n_races = (x) ###
 
 swim_model_data <- swim_ids |>
