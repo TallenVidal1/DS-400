@@ -20,7 +20,7 @@ I would like to find out the relationship between age and finish time for the ag
 
 When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
 
-```{r, results='hide'}
+```{r, message=FALSE, warning=FALSE}
 library(here)
 library(scales)
 
