@@ -845,10 +845,22 @@ Chance it is best is a probability that the identified service will provide the 
 
 a.  In your own words, what does the cost note say?
 
+    According to our model; the 95% credible interval for the difference crosses zero, the data cannot rule out that RRH has the exact same, or better, reentry outcomes at a lower price.
+
 b.  Using the table on the "Predicted reentry" tab, compare Transitional Housing with Rapid Re-Housing. How much more does TH cost per household, and how much lower is its predicted reentry?
+
+    Transitional Housing costs roughly \$613 more than Rapid Re-Housing for a 4.6% lower predicted reentry probability.
 
 c.  Suppose a program serves 100 households like this one. About how much extra would it spend on TH instead of RRH, and about how many fewer households would return to services? Divide to get the approximate cost per avoided reentry.
 
+    \$613 x 100 = \$61,300; then divided by 4.6 fewer homes who avoid reentry. \$61,300/4.6 = (approximately) \$13,326
+
+    The approximate cost per avoided reentry would be \$13,326 per avoided reentry.
+
 d.  Would you recommend the cheaper service? Explain using both the cost and the 95% interval for the difference (hint: look at the "Which is best?" tab).
 
+    Yes, I would recommend the cheaper service because on the "which is best?" tab we can visually see that there is a considerable amount of the shaded area on the LEFT side of the dotted line. This visualization shows us the 18% of the time when RRH had the lowest reentry rate. Putting this into our 100 house example; if we spedn \$61,300 on the TH service there is still an 18% chance that those homes will reenter service in 2 years. This is a bad investment from an resources perspective because for a significantly higher price of service; we get very little improvement of their probability to reenter service since TH is \~67% and RRH is \~72%. If TH predicted much lower reentry rates like 30% or even 20%; then our dilemma would change. However, with the reentry probabilities being this close it is reasonable to opt for the cheaper option so that our financial resources can be spent on helping more people per dollar spent.
+
 **9.** On the "Households like this" tab, compare the curve for your household with the group average. Why is the group curve narrower, and what does the dashed line at zero tell you?
+
+The group curve being narrow shows us that the concentrated data based on our scenario supports the claim that TH is the best service for the overall group of people who fall under this demographic. However, our blue curve, which is our individual prediction visualization, shows more variance because when predicting for individual cases there tends to be more noise and uncertainty. The purple curve is narrower due to the law of large numbers; which means the individual outliers get lost as you repeat a model. This repitition allows us to get a narrower curve that is (supposedly) closer to the true expected value. The dashed line at zero shows us where the data in the two curves lie for each scenario. Each curve is a different population size that we are predicting; the group curve is narrower and more certain because the data of the purple curve is concentrated on the left of the dashed zero line, which supports the "TH is best" claim. However, our blue curve is wider and less certain meaning there is more statistical evidence to argue against the "TH is best" claim because more our data is spread out which means it has also spread to the right of the dashed zero line, which supports RRH instead of TH.
