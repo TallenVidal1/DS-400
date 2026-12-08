@@ -58,7 +58,7 @@ nrow(model_data)   #sample size
 
 ## Model From Claude (Bayesian Hierarchical Linear Regression)
 
-```{r, message=FALSE, warning=FALSE}
+```{r, message=FALSE, warning=FALSE, results='hide'}
 library(tidyverse)
 library(rstanarm)
 library(broom.mixed)
@@ -162,7 +162,7 @@ n_distinct(swim_model_data$swimmer_id)
 
 ## Running a model similar to class:
 
-```{r, message=FALSE, warning=FALSE}
+```{r, message=FALSE, warning=FALSE, results='hide'}
 swim_model_a <- stan_glmer(log_time ~ age + (1 | swimmer_id),
                            data = swim_model_data, family = gaussian,
                            chains = 4, iter = 2000, seed = 84735)
