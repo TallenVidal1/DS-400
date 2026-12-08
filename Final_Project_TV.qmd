@@ -79,7 +79,7 @@ nrow(swim)
 count(swim, year) |> print(n = Inf)   # check which years you have and how many swimmers each
 ```
 
-```{r}
+```{r, message=FALSE, warning=FALSE}
 swim_model_1 <- stan_glmer(
   time_min ~ age + sex + (1 | year),
   data = swim, family = gaussian,
@@ -87,6 +87,10 @@ swim_model_1 <- stan_glmer(
 
 prior_summary(swim_model_1)   # the default priors it used
 tidy(swim_model_1, effects = "fixed", conf.int = TRUE, conf.level = 0.80)
+#pp_check(swim_model_1)        # does the model's simulated data look like the real data?
+```
+
+```{r}
 pp_check(swim_model_1)        # does the model's simulated data look like the real data?
 ```
 
@@ -158,7 +162,7 @@ n_distinct(swim_model_data$swimmer_id)
 
 ## Running a model similar to class:
 
-```{r}
+```{r, message=FALSE, warning=FALSE}
 swim_model_a <- stan_glmer(log_time ~ age + (1 | swimmer_id),
                            data = swim_model_data, family = gaussian,
                            chains = 4, iter = 2000, seed = 84735)
